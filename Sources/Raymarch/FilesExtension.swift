@@ -101,11 +101,8 @@ final class FilesExtension: LauncherExtension {
         hits = []
     }
 
-    private lazy var searchIcon = NSWorkspace.shared.icon(for: UTType(filenameExtension: "savedSearch") ?? .folder)
-
     var commands: [Command] {
-        [Command(id: "search_files", title: "Search Files", keepsOpen: true, defaultSymbol: "magnifyingglass",
-                 image: searchIcon) { [unowned self] in
+        [Command(id: "search_files", title: "Search Files", keepsOpen: true, defaultSymbol: "doc.text.magnifyingglass") { [unowned self] in
             host.present(fileMode, "")
         }]
     }
