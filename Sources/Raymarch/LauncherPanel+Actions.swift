@@ -5,9 +5,9 @@ extension LauncherPanel {
     func layoutFooter(height: CGFloat) {
         let a = config.appearance, pad = a.padding, fh = footerHeight
         guard a.footer else { return }
-        // Menu commands are offered right to left before "Actions" in menu order, while they fit. Moving
-        // the selection mostly leaves the same ones: then the footer stays as it is and takes the new actions.
-        let shownEntries = overlay == .none ? menuEntries.filter(\.inFooter) : []
+        // The first menu entry is the action performed by Return.
+        let entries = overlay == .none ? menuEntries : []
+        let shownEntries = mode.name == "apps" ? Array(entries.prefix(1)) : entries.filter(\.inFooter)
         let state = FooterState(height: height, status: statusText,
                                 hints: shownEntries.map { FooterState.Hint(title: $0.title, keys: $0.keys) },
                                 back: mode.onClose != nil)

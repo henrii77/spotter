@@ -104,7 +104,7 @@ final class RowStyle {
     init(_ a: Config.Appearance, font: NSFont, titleHeight: CGFloat) {
         rowHeight = a.rowHeight
         pad = a.padding
-        iconSize = a.rowHeight * 0.75
+        iconSize = LauncherPanel.iconPoints(forRowHeight: a.rowHeight)
         let kindFont = NSFont(descriptor: font.fontDescriptor, size: a.fontSize * 0.8) ?? font
         let keyFont = NSFont(descriptor: font.fontDescriptor, size: a.fontSize * 0.7) ?? font
         title = lines.addStyle(font: font, color: NSColor(a.foreground))

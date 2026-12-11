@@ -13,7 +13,7 @@ import Testing
         #expect(try Config.parse("[search]\nkeep_query = true").search.keepQuery)
         #expect(c.search.anyWordOrder)
         #expect(try !Config.parse("[search]\nany_word_order = false").search.anyWordOrder)
-        #expect(c.appearance.font == "Menlo")
+        #expect(c.appearance.font.isEmpty && !c.appearance.eye && !c.appearance.glass)
         #expect(c.search.fallbacks.isEmpty)
         #expect(try Config.parse("[search]\nfallbacks = [\"dictionary:search\"]").search.fallbacks == ["dictionary:search"])
         #expect(throws: (any Error).self) { try Config.parse("[search]\nfallbacks = [1]") }
@@ -29,7 +29,7 @@ import Testing
         #expect(c.hotkey.modifiers == [.command, .shift])
         #expect(c.appearance.width == 800)
         #expect(c.appearance.background.a == 1)
-        #expect(c.appearance.fontSize == 16) // untouched default
+        #expect(c.appearance.fontSize == 14) // untouched default
     }
 
     @Test func badValuesThrow() {

@@ -84,7 +84,25 @@ extension LauncherPanel {
         root.layer?.masksToBounds = true
         root.layer?.borderWidth = a.borderWidth
         root.layer?.borderColor = NSColor(a.border).cgColor
-        if a.glass { addGlass(to: root, a) }
+        if a.glass {
+            addGlass(to: root, a)
+        } else if a.background.a < 1 {
+            let backdrop = NSVisualEffectView()
+            backdrop.material = .underWindowBackground
+            backdrop.blendingMode = .behindWindow
+            backdrop.state = .active
+            let bg = a.background
+            backdrop.appearance = NSAppearance(named: 0.299 * bg.r + 0.587 * bg.g + 0.114 * bg.b < 0.5 ? .darkAqua : .aqua)
+            backdrop.frame = root.bounds
+            backdrop.autoresizingMask = [.width, .height]
+            root.layer?.backgroundColor = NSColor.clear.cgColor
+            root.addSubview(backdrop)
+            let tint = NSView(frame: root.bounds)
+            tint.autoresizingMask = [.width, .height]
+            tint.wantsLayer = true
+            tint.layer?.backgroundColor = NSColor(bg).cgColor
+            root.addSubview(tint)
+        }
 
         field.removeFromSuperview()
         field.isBordered = false
@@ -93,7 +111,7 @@ extension LauncherPanel {
         field.isAutomaticTextCompletionEnabled = false
         field.contentType = nil
         if #available(macOS 15.2, *) { field.allowsWritingTools = false }
-        let searchFont = NSFont(descriptor: font.fontDescriptor, size: (a.fontSize * 1.15).rounded()) ?? font
+        let searchFont = NSFont(descriptor: font.fontDescriptor, size: (a.fontSize * 1.35).rounded()) ?? font
         field.font = searchFont
         placeholder.removeFromSuperview()
         placeholder.font = searchFont
@@ -117,7 +135,20 @@ extension LauncherPanel {
         secretField.isHidden = !mode.secret
         field.isHidden = mode.secret
         root.addSubview(secretField)
+        let divider = NSView(frame: NSRect(x: 1, y: searchHeight - 1, width: a.width - 2, height: 1))
+        divider.wantsLayer = true
+        divider.layer?.backgroundColor = NSColor(a.border).withAlphaComponent(0.32).cgColor
+        root.addSubview(divider)
         let pad = a.padding
+        sectionLabel.removeFromSuperview()
+        if config.search.expanded {
+            sectionLabel.font = smallFont(0.85)
+            sectionLabel.textColor = NSColor(a.dimmed)
+            let labelHeight = ceil(sectionLabel.intrinsicContentSize.height)
+            sectionLabel.frame = NSRect(x: pad * 1.5, y: searchHeight + (sectionHeight - labelHeight) / 2,
+                                        width: a.width - pad * 3, height: labelHeight)
+            root.addSubview(sectionLabel)
+        }
         var fieldWidth = a.width - pad * 3
         eye.removeFromSuperview()
         if a.eye {
@@ -230,14 +261,14 @@ extension LauncherPanel {
         footer.isHidden = !a.footer
         root.addSubview(footer)
         footerHeight = !a.footer ? 0
-            : max(ceil(actionsKeys.intrinsicContentSize.height), ceil(actionsLabel.intrinsicContentSize.height)) + headerInset * 2
+            : max(ceil(actionsKeys.intrinsicContentSize.height), ceil(actionsLabel.intrinsicContentSize.height)) + a.padding * 2
     }
 
     private func buildMenu(in root: NSView, font: NSFont) {
         let a = config.appearance
         actionsMenuView.subviews.forEach { $0.removeFromSuperview() }
         actionsMenuView.wantsLayer = true
-        actionsMenuView.layer?.backgroundColor = NSColor(a.background).cgColor
+        actionsMenuView.layer?.backgroundColor = NSColor(a.background).withAlphaComponent(1).cgColor
         actionsMenuView.layer?.borderColor = NSColor(a.border).cgColor
         actionsMenuView.layer?.borderWidth = max(1, a.borderWidth)
         actionsMenuView.layer?.cornerRadius = min(10, a.cornerRadius)
@@ -277,13 +308,17 @@ extension LauncherPanel {
         root.addSubview(actionsMenuView)
     }
 
-    /// Space above and below the search field; the footer uses the same around its contents.
+    private var sectionHeight: CGFloat { config.search.expanded ? rowLabelHeight + config.appearance.padding : 0 }
+
+    var headerHeight: CGFloat { searchHeight + sectionHeight }
+
+    /// Space above and below the search field.
     private var headerInset: CGFloat {
-        ((headerHeight - fieldHeight) / 2).rounded()
+        ((searchHeight - fieldHeight) / 2).rounded()
     }
 
     /// The search field's band: at least a row tall, with a padding's worth of room above and below.
-    var headerHeight: CGFloat {
+    private var searchHeight: CGFloat {
         let a = config.appearance
         return max(a.rowHeight, fieldHeight) + a.padding * 2
     }

@@ -6,6 +6,8 @@ extension LauncherPanel {
     private func layoutContents(resultsHeight: CGFloat) {
         let a = config.appearance
         let typed = !query.isEmpty
+        let heading = mode.name == "apps" ? (typed ? "Search results" : "Suggestions") : "Raymarch"
+        if sectionLabel.stringValue != heading { sectionLabel.stringValue = heading }
         if placeholder.isHidden != typed { placeholder.isHidden = typed }
         // An expanded launcher keeps its full height so it doesn't jump while typing.
         let height = config.search.expanded || (mode.showsDetail && mode.gridCellSize == nil) ? a.height
@@ -167,7 +169,9 @@ extension LauncherPanel {
     }
 
     /// Icon edge length in points, shared with the app delegate's preloading.
-    static func iconPoints(_ config: Config) -> CGFloat { config.appearance.rowHeight * 0.75 }
+    static func iconPoints(forRowHeight height: CGFloat) -> CGFloat { (height * 0.62).rounded() }
+
+    static func iconPoints(_ config: Config) -> CGFloat { iconPoints(forRowHeight: config.appearance.rowHeight) }
 
     /// The color space rows are drawn in: the window's, so what they draw reaches the screen unconverted.
     var pixelSpace: CGColorSpace { colorSpace?.cgColorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)! }

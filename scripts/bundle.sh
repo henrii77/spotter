@@ -15,7 +15,7 @@ APP="$OUT/Raymarch.app"
 BUNDLE_ID=${BUNDLE_ID:-dev.raymarch.Raymarch}
 
 # The password manager is a submodule; fetch it if this checkout has none.
-[ -f Vault/Package.swift ] || git submodule update --init
+[ "${RAYMARCH_WITHOUT_VAULT:-0}" = 1 ] || [ -f Vault/Package.swift ] || git submodule update --init Vault
 swift build -c release --product raymarch
 BIN="$(swift build -c release --show-bin-path)/raymarch"
 

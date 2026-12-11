@@ -109,19 +109,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: Extensions
 
     /// Every extension Raymarch has; each is used only while its [extensions.<id>] table enables it.
-    lazy var allExtensions: [LauncherExtension] = [
-        raymarch,
-        clipboard, symbols, CalculatorExtension(host: extensionHost), NaturalCalcExtension(host: extensionHost), BrewExtension(host: extensionHost), ScreenshotExtension { [unowned self] in NSColor(config.appearance.accent) },
-        dictionary,
-        KeePassXCExtension(host: extensionHost), PasswordsExtension(host: extensionHost), SpotifyExtension(),
-        pdf, FilesExtension(host: extensionHost) { [unowned self] in pdf.open($0) },
-        RexExtension(host: extensionHost), TaildropExtension(host: extensionHost),
-        AirDropExtension(host: extensionHost), HerdrExtension(host: extensionHost), TranscribeExtension(host: extensionHost),
-        SystemSettingsExtension(host: extensionHost), MenuBarExtension(host: extensionHost), WiFiExtension(host: extensionHost),
-        BluetoothExtension(host: extensionHost),
-        SemanticExtension(host: extensionHost), AskExtension(host: extensionHost), DownloadsExtension(host: extensionHost),
-        SteamExtension(host: extensionHost), uninstaller,
-    ]
+    lazy var allExtensions: [LauncherExtension] = {
+        var extensions: [LauncherExtension] = [
+            raymarch,
+            clipboard, symbols, CalculatorExtension(host: extensionHost), NaturalCalcExtension(host: extensionHost), BrewExtension(host: extensionHost), ScreenshotExtension { [unowned self] in NSColor(config.appearance.accent) },
+            dictionary,
+            KeePassXCExtension(host: extensionHost), SpotifyExtension(),
+            pdf, FilesExtension(host: extensionHost) { [unowned self] in pdf.open($0) },
+            RexExtension(host: extensionHost), TaildropExtension(host: extensionHost),
+            AirDropExtension(host: extensionHost), HerdrExtension(host: extensionHost), TranscribeExtension(host: extensionHost),
+            SystemSettingsExtension(host: extensionHost), MenuBarExtension(host: extensionHost), WiFiExtension(host: extensionHost),
+            BluetoothExtension(host: extensionHost),
+            SemanticExtension(host: extensionHost), AskExtension(host: extensionHost), DownloadsExtension(host: extensionHost),
+            SteamExtension(host: extensionHost), uninstaller,
+        ]
+        #if canImport(VaultKit)
+        extensions.append(PasswordsExtension(host: extensionHost))
+        #endif
+        return extensions
+    }()
     /// Whether apps get the Uninstall action: [extensions.uninstall] is on.
     var uninstallOn: Bool { activeExtensions.contains { $0 === uninstaller } }
     /// Kept by name for the Uninstall action of an app's row, and for --uninstall.

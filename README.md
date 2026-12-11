@@ -1,6 +1,18 @@
 # Raymarch
 
-## Install
+## Classic launcher
+
+For this fork, clone the classic launcher branch and run it on macOS:
+
+```sh
+git clone -b classic-launcher https://github.com/henrii77/raymarch.git
+cd raymarch
+RAYMARCH_WITHOUT_VAULT=1 make run
+```
+
+This build includes the launcher and omits the upstream Vault password manager and its browser host. With access to the Vault repository, run `git submodule update --init Vault` and build normally. Existing settings in the `[appearance]` table override the new defaults. Remove the individual overrides you want to reset.
+
+## Upstream Homebrew install
 
 On an Apple silicon Mac with macOS 13 or later, run:
 

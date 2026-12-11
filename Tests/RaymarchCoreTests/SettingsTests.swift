@@ -6,7 +6,7 @@ import Testing
         let s = try SettingsCatalog.list(user: "[appearance]\nfont_size = 20\n[hotkeys.apps]\nSafari = \"alt+s\"")
         #expect(s.first?.path == "hotkey")
         let size = try #require(s.first { $0.path == "appearance.font_size" })
-        #expect(size.value == .int(20) && size.defaultValue == .int(16) && size.isSet)
+        #expect(size.value == .int(20) && size.defaultValue == .int(14) && size.isSet)
         let expanded = try #require(s.first { $0.path == "search.expanded" })
         #expect(expanded.doc.contains("list every app") && !expanded.isSet)
         #expect(s.first { $0.path == "appearance.font" }?.doc.contains("system font") == true)

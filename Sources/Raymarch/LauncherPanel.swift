@@ -81,6 +81,7 @@ final class LauncherPanel: NSPanel, NSTextFieldDelegate, NSWindowDelegate {
     let placeholder = NSTextField(labelWithString: "")
     /// At the right of the search bar with appearance.eye on.
     let eye = EyeView()
+    let sectionLabel = NSTextField(labelWithString: "")
     var rows: [RowView] = []
     var style: RowStyle!
     /// Sits behind the selected row. Moving the selection moves this and draws nothing.

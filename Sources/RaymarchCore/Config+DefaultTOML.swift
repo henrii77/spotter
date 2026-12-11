@@ -68,33 +68,33 @@ extension Config {
     width = 750
     height = 474
     top_offset = 137
-    row_height = 34
+    row_height = 38
     padding = 8
-    font = "Menlo"       # empty = system font
-    font_size = 16
-    background = "#000000"
-    foreground = "#d3c6aa"
-    dimmed = "#859289"
-    accent = "#a7c080"   # UI accents: running apps' kind, highlighted messages
+    font = ""       # empty = system font
+    font_size = 14
+    background = "#191D29CA"
+    foreground = "#F1F2F6"
+    dimmed = "#AFB5C2"
+    accent = "#A8BDF1"   # UI accents: running apps' kind, highlighted messages
     symbols = ""         # command symbols; empty = accent
     working = "#dbbc7f"  # title and spinner of a coding agent that is working (rex, herdr)
     self_modify = "#d699b6" # the same for an agent ai:self_modify started
     finished_agent = "#7fbbb3" # a finished self_modify agent, at the top until you open it
     blocked_agent = "#e67e80" # an agent that is blocked: it waits for you
-    selection = "#4d4c43"
-    border = "#343f44"
+    selection = "#B7C9EC29"
+    border = "#888F9C80"
     border_width = 1
     corner_radius = 12
     glass = false        # liquid glass behind the window, tinted with background (blur before macOS 26)
     show_icons = true
-    eye = true           # an eye at the right of the search bar, in dimmed: iris and pupil follow the mouse pointer; false = no eye
+    eye = false           # an eye at the right of the search bar, in dimmed: iris and pupil follow the mouse pointer; false = no eye
     eye_recording = "#66aaff" # the pupil glows in this color while transcribe records and transcribes, as the hexagon does; empty = no change
     eye_sending = "#ff3b30" # the same for transcribe:record_send: the pupil goes gently from one color to the other; empty = eye_recording
     footer = true        # bar along the bottom: messages and the actions shortcut
     terminal_fit = true  # agent terminal previews scale text to fill their width, up to font_size; false = fixed small text
     actions_menu = "right" # corner the actions and hotkey popups open in: left or right
     actions_search = true  # the actions menu has a search field: typing there filters the actions; false = no field
-    placeholder = "search apps"
+    placeholder = "Search apps and commands…"
 
     # Keys inside the launcher. Each action takes a list of combos.
     [keybinds]
