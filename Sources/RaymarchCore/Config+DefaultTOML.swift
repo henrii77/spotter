@@ -348,7 +348,7 @@ extension Config {
     reverse_words = "/usr/share/dict/words"   # a file with a word on each line
     reverse_limit = 30           # the most words shown
 
-    # Files: names from the Spotlight index, listed after apps and commands as you type. Each word typed
+    # Files: names from the local filename index, listed after apps and commands as you type. Each word typed
     # matches the start of a word in the name, so "inv 24" finds "Invoice-2024.pdf".
     [extensions.files]
     enabled = true

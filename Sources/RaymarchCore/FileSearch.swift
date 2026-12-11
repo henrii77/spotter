@@ -33,7 +33,9 @@ public enum FileSearch {
         public let path: String
         public let lastUsed: Date?
         public let modified: Date?
-        public init(path: String, lastUsed: Date?, modified: Date?) {
+        public let isDirectory: Bool
+        public init(path: String, lastUsed: Date?, modified: Date?, isDirectory: Bool = false) {
+            self.isDirectory = isDirectory
             self.path = path
             self.lastUsed = lastUsed
             self.modified = modified

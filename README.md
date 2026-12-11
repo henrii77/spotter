@@ -33,7 +33,7 @@ Press `⌥Space` to open the launcher. Type an app or command name and press `Re
 
 | Extension | Commands or settings | Use |
 | --- | --- | --- |
-| Files | `files:search_files` (Search Files) | Search filenames and folders under `[extensions.files].paths`. Return opens a result. Choose Reveal in Finder from Actions to see its location. |
+| Files | `files:search_files` (Search Files) | Search the persistent local filename index for files and folders under `[extensions.files].paths`. Return opens a result. Choose Reveal in Finder from Actions to see its location. |
 | Symbols | `symbols:emoji`, `symbols:unicode` | Find a character by name or code point. Press `Return` to paste or `⌘C` to copy. |
 | Clipboard | `clipboard:history`, `clipboard:typewrite` | Paste an earlier copy or type the clipboard as keystrokes. |
 | macOS | `macos:procs`, `macos:ports` | Find a process by CPU use or see which process owns a port. |
@@ -44,6 +44,8 @@ Press `⌥Space` to open the launcher. Type an app or command name and press `Re
 | App removal | `[extensions.uninstall]` | Select an app and press `⌘X`. Review its files before removal. For a Homebrew cask, Raymarch also runs `brew uninstall --zap --force`. |
 | Semantic search | `[extensions.semantic]`, `dictionary:reverse` | Find an app, command, or word by meaning. Both need a local embeddings server. For reverse lookup, set `reverse = true` in `[extensions.dictionary]`. |
 | Transcription | `transcribe:record`, `transcribe:history`, `transcribe:models` | Dictate on device, browse past transcripts, or check model downloads. |
+
+**File search.** The main launcher and Search Files share a local filename index. The first crawl runs in the background and publishes results as folders finish. Later launches can query the saved index immediately while Raymarch reconciles changes. Configure the folders and exclusions under `[extensions.files]`. Raymarch indexes names, paths and filesystem metadata.
 
 **Browser setup.** Run `passwords:browser_setup`. Open `chrome://extensions`, enable **Developer mode**, select **Load unpacked**, and choose the folder shown in Finder. Press `⌘⇧L` to fill the last login used on a site.
 
