@@ -72,7 +72,7 @@ extension Config {
     padding = 8
     font = ""       # empty = system font
     font_size = 14
-    background = "#242424"
+    background = "#24242499"
     foreground = "#F2F2F2"
     dimmed = "#B0B0B0"
     accent = "#C8C8C8"   # UI accents: running apps' kind, highlighted messages
@@ -81,7 +81,7 @@ extension Config {
     self_modify = "#d699b6" # the same for an agent ai:self_modify started
     finished_agent = "#7fbbb3" # a finished self_modify agent, at the top until you open it
     blocked_agent = "#e67e80" # an agent that is blocked: it waits for you
-    selection = "#383838"
+    selection = "#ffffff19"
     border = "#545454"
     border_width = 1
     corner_radius = 12

@@ -176,6 +176,7 @@ extension AppDelegate {
                                                    configuration: NSWorkspace.OpenConfiguration())
                 recordLaunch(key)
             }
+            row.launchTitle = "Open Application"
             row.setAlias = { [unowned self] in presentAliasMode(.app(entry.name)) }
             row.bury = { [unowned self] in bury(.app(entry.name)) }
             row.aliases = aliases(for: .app(entry.name))
@@ -184,7 +185,12 @@ extension AppDelegate {
             }
             return row
         case .command(let c):
-            var row = PanelItem(title: c.stateTitle?() ?? c.title, iconPath: nil,
+            let title = c.stateTitle?() ?? c.title
+            let parts = title.split(separator: ":", maxSplits: 1)
+            let qualified = parts.count == 2 && c.id.hasPrefix(String(parts[0]) + ":")
+            let displayTitle = qualified ? parts[1].replacingOccurrences(of: "_", with: " ").localizedCapitalized : title
+            var row = PanelItem(title: displayTitle, iconPath: nil,
+                             sourceLabel: qualified ? String(parts[0]).localizedCapitalized : "",
                              symbol: c.stateSymbol?() ?? config.commandSymbols[c.id] ?? c.defaultSymbol ?? "?",
                              image: c.stateSymbol?() == nil && config.commandSymbols[c.id] == nil ? c.image : nil,
                              kind: .command,
@@ -194,6 +200,7 @@ extension AppDelegate {
                 recordLaunch(key)
                 if let typed, let withText = c.withText { withText(typed) } else { c.run() }
             }
+            row.launchTitle = "Run Command"
             row.disable = { [unowned self] in disableCommand(c.id) }
             row.bury = { [unowned self] in bury(.command(c.id)) }
             row.setAlias = { [unowned self] in presentAliasMode(.command(c.id)) }

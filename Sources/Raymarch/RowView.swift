@@ -55,6 +55,7 @@ final class LineCache {
 /// or typing a letter that leaves the list as it was redraws nothing.
 struct RowContent: Equatable {
     var title = ""
+    var sourceLabel = ""
     /// Right-aligned kind, e.g. "Application" or "Command"; empty shows none.
     var kind = ""
     /// Running apps show their kind in the accent color.
@@ -82,7 +83,7 @@ struct RowContent: Equatable {
 
     static func == (a: RowContent, b: RowContent) -> Bool {
         a.image === b.image && a.working == b.working && a.selfModify == b.selfModify && a.finishedAgent == b.finishedAgent && a.blockedAgent == b.blockedAgent && a.badge === b.badge && a.kindWidth == b.kindWidth && a.kindAccent == b.kindAccent && a.busy == b.busy
-            && a.title == b.title && a.kind == b.kind && a.keys == b.keys && a.aliases == b.aliases
+            && a.sourceLabel == b.sourceLabel && a.title == b.title && a.kind == b.kind && a.keys == b.keys && a.aliases == b.aliases
     }
 }
 
@@ -105,7 +106,7 @@ final class RowStyle {
         rowHeight = a.rowHeight
         pad = a.padding
         iconSize = LauncherPanel.iconPoints(forRowHeight: a.rowHeight)
-        let kindFont = NSFont(descriptor: font.fontDescriptor, size: a.fontSize * 0.8) ?? font
+        let kindFont = NSFont(descriptor: font.fontDescriptor, size: a.fontSize * 0.94) ?? font
         let keyFont = NSFont(descriptor: font.fontDescriptor, size: a.fontSize * 0.7) ?? font
         title = lines.addStyle(font: font, color: NSColor(a.foreground))
         kind = lines.addStyle(font: kindFont, color: NSColor(a.dimmed))
@@ -180,7 +181,7 @@ final class RowView: NSView {
     override var isFlipped: Bool { true }
 
     private var iconFrame: NSRect {
-        NSRect(x: style.pad / 2, y: (style.rowHeight - style.iconSize) / 2, width: style.iconSize, height: style.iconSize)
+        NSRect(x: style.pad, y: (style.rowHeight - style.iconSize) / 2, width: style.iconSize, height: style.iconSize)
     }
 
     override func setFrameSize(_ newSize: NSSize) {
@@ -221,6 +222,8 @@ final class RowView: NSView {
     private struct Layout {
         var titleX: CGFloat = 0
         var title: CTLine?
+        var source: CTLine?
+        var sourceX: CGFloat = 0
         /// Where the alias boxes start, after the title.
         var aliasX: CGFloat = 0
         var ringX: CGFloat = 0
@@ -238,7 +241,7 @@ final class RowView: NSView {
     private func layout(scale: CGFloat) -> Layout {
         let c = content, pad = style.pad, width = bounds.width
         var l = Layout()
-        l.titleX = c.image == nil && !c.busy ? pad / 2 : pad + style.iconSize
+        l.titleX = c.image == nil && !c.busy ? pad : pad * 2 + style.iconSize
         if c.working {
             l.ringX = l.titleX + 2
             l.titleX += style.ringSize + pad * 0.75
@@ -271,7 +274,15 @@ final class RowView: NSView {
         let title = style.lines.line(c.title, style: c.finishedAgent ? style.finished : c.blockedAgent ? style.blocked : c.selfModify ? style.selfModify : c.working ? style.working : style.title, fitting: room - aliasRoom)
         l.title = title.line
         l.aliasX = l.titleX + 2 + title.width
-        let leftEnd = l.titleX + title.width + aliasRoom
+        var leftEnd = l.titleX + title.width + aliasRoom
+        if !c.sourceLabel.isEmpty && c.aliases.isEmpty {
+            let source = style.lines.line(c.sourceLabel, style: style.kind)
+            l.sourceX = leftEnd + pad * 1.5
+            if l.sourceX + source.width <= titleRight {
+                l.source = source.line
+                leftEnd = l.sourceX + source.width
+            }
+        }
         // Patches start and end on whole pixels, so the same pixels come out wherever a patch is put.
         l.rightX = max(0, (l.rightX * scale).rounded(.down) / scale - 1)
         l.leftWidth = min(l.rightX, ((leftEnd + 6) * scale).rounded(.up) / scale)
@@ -286,6 +297,10 @@ final class RowView: NSView {
         if let title = l.title {
             ctx.textPosition = CGPoint(x: l.titleX + 2, y: style.titleBaseline)
             CTLineDraw(title, ctx)
+        }
+        if let source = l.source {
+            ctx.textPosition = CGPoint(x: l.sourceX, y: style.kindBaseline)
+            CTLineDraw(source, ctx)
         }
         drawAliases(l, in: ctx)
     }

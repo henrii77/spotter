@@ -111,7 +111,7 @@ extension LauncherPanel {
         field.isAutomaticTextCompletionEnabled = false
         field.contentType = nil
         if #available(macOS 15.2, *) { field.allowsWritingTools = false }
-        let searchFont = NSFont(descriptor: font.fontDescriptor, size: (a.fontSize * 1.35).rounded()) ?? font
+        let searchFont = NSFont(descriptor: font.fontDescriptor, size: (a.fontSize * 1.3).rounded()) ?? font
         field.font = searchFont
         placeholder.removeFromSuperview()
         placeholder.font = searchFont
@@ -142,7 +142,7 @@ extension LauncherPanel {
         let pad = a.padding
         sectionLabel.removeFromSuperview()
         if config.search.expanded {
-            sectionLabel.font = smallFont(0.85)
+            sectionLabel.font = smallFont(0.94)
             sectionLabel.textColor = NSColor(a.dimmed)
             let labelHeight = ceil(sectionLabel.intrinsicContentSize.height)
             sectionLabel.frame = NSRect(x: pad * 1.5, y: searchHeight + (sectionHeight - labelHeight) / 2,
@@ -242,26 +242,33 @@ extension LauncherPanel {
         footerState = nil
         footerLine.wantsLayer = true
         footerLine.layer?.backgroundColor = NSColor(a.border).cgColor
-        status.font = smallFont(0.8)
+        status.font = smallFont(0.95)
         status.textColor = NSColor(a.dimmed)
         status.lineBreakMode = .byTruncatingTail
-        actionsLabel.font = smallFont(0.8)
-        actionsLabel.textColor = NSColor(a.foreground)
-        actionsKeys.font = smallFont(0.7)
+        actionsLabel.font = smallFont(0.95)
+        actionsLabel.textColor = NSColor(a.dimmed)
+        actionsKeys.font = smallFont(0.88)
         actionsKeys.textColor = NSColor(a.foreground)
         actionsKeys.borderColor = NSColor(a.dimmed)
         actionsKeys.keys = config.keybinds.actions.first?.symbols ?? []
-        backLabel.font = smallFont(0.8)
+        backLabel.font = smallFont(0.95)
         backLabel.textColor = NSColor(a.dimmed)
-        backKeys.font = smallFont(0.7)
+        backKeys.font = smallFont(0.88)
         backKeys.textColor = NSColor(a.dimmed)
         backKeys.borderColor = NSColor(a.dimmed)
+        actionsKeys.fillColor = NSColor(a.foreground).withAlphaComponent(0.13)
+        backKeys.fillColor = actionsKeys.fillColor
+        footerActionDivider.wantsLayer = true
+        footerActionDivider.layer?.backgroundColor = NSColor(a.dimmed).withAlphaComponent(0.32).cgColor
         backKeys.keys = config.keybinds.close.first?.symbols ?? ["esc"]
-        for v in [footerLine, status, actionsLabel, actionsKeys, backKeys, backLabel] { footer.addSubview(v) }
+        let iconSize = NSSize(width: a.fontSize * 1.4, height: a.fontSize * 1.4)
+        footerIcon.image = NSImage(cgImage: AppIcon.image(config.icon, pixels: Int(ceil(iconSize.width * 2))), size: iconSize)
+        footerIcon.alphaValue = 0.8
+        for v in [footerIcon, footerLine, footerActionDivider, status, actionsLabel, actionsKeys, backKeys, backLabel] { footer.addSubview(v) }
         footer.isHidden = !a.footer
         root.addSubview(footer)
         footerHeight = !a.footer ? 0
-            : max(ceil(actionsKeys.intrinsicContentSize.height), ceil(actionsLabel.intrinsicContentSize.height)) + a.padding * 2
+            : max(ceil(actionsKeys.intrinsicContentSize.height), ceil(actionsLabel.intrinsicContentSize.height)) + a.padding * 2.5
     }
 
     private func buildMenu(in root: NSView, font: NSFont) {
@@ -308,7 +315,7 @@ extension LauncherPanel {
         root.addSubview(actionsMenuView)
     }
 
-    private var sectionHeight: CGFloat { config.search.expanded ? rowLabelHeight + config.appearance.padding : 0 }
+    private var sectionHeight: CGFloat { config.search.expanded ? rowLabelHeight + config.appearance.padding * 2 : 0 }
 
     var headerHeight: CGFloat { searchHeight + sectionHeight }
 

@@ -156,7 +156,9 @@ final class LauncherPanel: NSPanel, NSTextFieldDelegate, NSWindowDelegate {
     /// Second line of the recorder popup: the prompt, or why the last keys were refused.
     var recordingHint = "Press a shortcut"
     let footer = FlippedView()
+    let footerIcon = NSImageView()
     let footerLine = NSView()
+    let footerActionDivider = NSView()
     let status = NSTextField(labelWithString: "")
     let actionsLabel = NSTextField(labelWithString: "Actions")
     /// Shown at the footer's left in sub-views such as clipboard history: the close key goes back up.

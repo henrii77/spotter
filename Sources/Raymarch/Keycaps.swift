@@ -6,6 +6,7 @@ final class Keycaps {
     let font: NSFont
     let textColor: NSColor
     let borderColor: NSColor
+    let fillColor: NSColor?
     let capHeight: CGFloat
 
     private let gap: CGFloat = 4, inset: CGFloat = 5, minWidth: CGFloat = 18
@@ -23,7 +24,8 @@ final class Keycaps {
     }
     private var caps: [String: Cap] = [:]
 
-    init(font: NSFont, textColor: NSColor, borderColor: NSColor) {
+    init(font: NSFont, textColor: NSColor, borderColor: NSColor, fillColor: NSColor? = nil) {
+        self.fillColor = fillColor
         self.font = font
         self.textColor = textColor
         self.borderColor = borderColor
@@ -102,7 +104,12 @@ final class Keycaps {
             let c = cap(k)
             let box = NSRect(x: x, y: origin.y, width: c.width, height: capHeight).insetBy(dx: 0.5, dy: 0.5)
             ctx.addPath(CGPath(roundedRect: box, cornerWidth: 4, cornerHeight: 4, transform: nil))
-            ctx.strokePath()
+            if let fillColor {
+                ctx.setFillColor(fillColor.cgColor)
+                ctx.fillPath()
+            } else {
+                ctx.strokePath()
+            }
             if let image = c.image {
                 // Symbols are drawn by AppKit, which needs its own context around ours when a row is drawing.
                 let current = NSGraphicsContext.current
@@ -132,10 +139,12 @@ final class KeycapsView: NSView {
     var textColor = NSColor.labelColor { didSet { restyle() } }
     var borderColor = NSColor.separatorColor { didSet { restyle() } }
 
+    var fillColor: NSColor? { didSet { restyle() } }
+
     private var made: Keycaps?
     private var caps: Keycaps {
         if let made { return made }
-        let caps = Keycaps(font: font, textColor: textColor, borderColor: borderColor)
+        let caps = Keycaps(font: font, textColor: textColor, borderColor: borderColor, fillColor: fillColor)
         made = caps
         return caps
     }

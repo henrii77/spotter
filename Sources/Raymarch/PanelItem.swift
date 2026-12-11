@@ -28,6 +28,7 @@ struct PanelItem {
     let title: String
     /// A file whose Finder icon is shown.
     let iconPath: String?
+    var sourceLabel = ""
     /// Shown when there is no icon path: an SF Symbol name or short text.
     var symbol: String? = nil
     /// A ready-made icon, e.g. a color swatch; used when there is no icon path.

@@ -19,13 +19,18 @@ extension LauncherPanel {
         footer.frame = NSRect(x: 0, y: height - fh, width: a.width, height: fh)
         footerLine.frame = NSRect(x: 0, y: 0, width: a.width, height: 1)
         let keys = actionsKeys.intrinsicContentSize
-        actionsKeys.frame = NSRect(x: a.width - pad * 1.5 - ceil(keys.width), y: ((fh - keys.height) / 2).rounded(),
+        actionsKeys.frame = NSRect(x: a.width - pad * 2 - ceil(keys.width), y: ((fh - keys.height) / 2).rounded(),
                                    width: ceil(keys.width), height: ceil(keys.height))
         let label = actionsLabel.intrinsicContentSize
         actionsLabel.frame = NSRect(x: actionsKeys.frame.minX - pad - ceil(label.width), y: ((fh - label.height) / 2).rounded(),
                                     width: ceil(label.width), height: ceil(label.height))
         // In a sub-view the close key's caps and "Back" lead on the left.
         var left = pad * 1.5
+        footerIcon.isHidden = state.back
+        if !state.back, let size = footerIcon.image?.size {
+            footerIcon.frame = NSRect(x: left, y: ((fh - size.height) / 2).rounded(), width: size.width, height: size.height)
+            left = footerIcon.frame.maxX + pad
+        }
         backKeys.isHidden = !state.back
         backLabel.isHidden = !state.back
         if state.back {
@@ -38,7 +43,8 @@ extension LauncherPanel {
         // A status message keeps the room it needs (up to half the footer); it truncates past that.
         let statusWidth = statusText.isEmpty ? 0 : min(ceil(status.intrinsicContentSize.width), a.width / 2)
         let leftLimit = left + (statusWidth > 0 ? statusWidth + pad * 2 : 0)
-        let available = actionsLabel.frame.minX - pad * 2 - leftLimit
+        let hintsRight = actionsLabel.frame.minX - pad * 3
+        let available = hintsRight - leftLimit
         footerHints.forEach { $0.label.isHidden = true; $0.keys.isHidden = true }
         footerHints = []
         var groups: [(NSTextField, KeycapsView, CGFloat, () -> Void)] = []
@@ -56,6 +62,7 @@ extension LauncherPanel {
                 caps.font = actionsKeys.font
                 caps.textColor = actionsKeys.textColor
                 caps.borderColor = actionsKeys.borderColor
+                caps.fillColor = actionsKeys.fillColor
                 caps.keys = entry.keys
                 label.isHidden = true
                 caps.isHidden = true
@@ -69,7 +76,11 @@ extension LauncherPanel {
             used += w + (groups.isEmpty ? 0 : pad * 2)
             groups.append((label, caps, w, entry.run))
         }
-        var right = actionsLabel.frame.minX - pad * 2
+        let dividerHeight = ceil(actionsLabel.intrinsicContentSize.height * 0.8)
+        footerActionDivider.isHidden = groups.isEmpty
+        footerActionDivider.frame = NSRect(x: (hintsRight + pad * 1.5).rounded(), y: ((fh - dividerHeight) / 2).rounded(),
+                                           width: 1, height: dividerHeight)
+        var right = hintsRight
         for (label, caps, w, run) in groups.reversed() {
             let x = right - w
             let ls = label.frame.size, ks = caps.intrinsicContentSize
