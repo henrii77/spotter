@@ -108,7 +108,7 @@ import Testing
         // The look that the passwords browser extension gets.
         let theme = Config.standard.appearance.browserTheme(family: "Menlo")
         #expect(theme == ["bg": "#24242499", "fg": "#f2f2f2", "dim": "#b0b0b0", "accent": "#c8c8c8", "sel": "#ffffff19", "border": "#545454",
-                          "bw": "1px", "radius": "12px", "size": "12px", "font": "Menlo"])
+                          "bw": "1px", "radius": "8px", "size": "12px", "font": "Menlo"])
         #expect(Config.standard.appearance.browserTheme(family: "")["font"] == nil)
         #expect(try RGBA(hex: "#10203080").css == "#10203080")
     }

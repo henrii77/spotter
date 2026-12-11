@@ -140,16 +140,17 @@ extension LauncherPanel {
         divider.layer?.backgroundColor = NSColor(a.border).withAlphaComponent(0.32).cgColor
         root.addSubview(divider)
         let pad = a.padding
+        let contentInset = pad * 2
         sectionLabel.removeFromSuperview()
         if config.search.expanded {
             sectionLabel.font = smallFont(0.94)
             sectionLabel.textColor = NSColor(a.dimmed)
             let labelHeight = ceil(sectionLabel.intrinsicContentSize.height)
-            sectionLabel.frame = NSRect(x: pad * 1.5, y: searchHeight + (sectionHeight - labelHeight) / 2,
-                                        width: a.width - pad * 3, height: labelHeight)
+            sectionLabel.frame = NSRect(x: contentInset, y: searchHeight + (sectionHeight - labelHeight) / 2,
+                                        width: a.width - 2 * contentInset, height: labelHeight)
             root.addSubview(sectionLabel)
         }
-        var fieldWidth = a.width - pad * 3
+        var fieldWidth = a.width - 2 * contentInset
         eye.removeFromSuperview()
         if a.eye {
             let eh = (fieldHeight * 0.9).rounded(), ew = (eh * EyeView.aspect).rounded()
@@ -162,9 +163,9 @@ extension LauncherPanel {
             fieldWidth -= ew + pad
         }
         eye.setActive(a.eye && isVisible)
-        field.frame = NSRect(x: pad * 1.5, y: headerInset, width: fieldWidth, height: fieldHeight)
+        field.frame = NSRect(x: contentInset, y: headerInset, width: fieldWidth, height: fieldHeight)
         secretField.frame = field.frame
-        placeholder.frame = field.frame.insetBy(dx: 2, dy: 0)
+        placeholder.frame = field.frame
 
         // The footer's height decides how many rows fit, so it is measured first.
         buildFooter(in: root, font: font)
@@ -321,9 +322,9 @@ extension LauncherPanel {
         ((searchHeight - fieldHeight) / 2).rounded()
     }
 
-    /// The search field's band: at least a row tall, with a padding's worth of room above and below.
+    /// The search band scales with row height and padding, while centering the actual field.
     private var searchHeight: CGFloat {
         let a = config.appearance
-        return max(a.rowHeight, fieldHeight) + a.padding * 2
+        return max(a.rowHeight + a.padding * 3.25, fieldHeight + a.padding * 2)
     }
 }

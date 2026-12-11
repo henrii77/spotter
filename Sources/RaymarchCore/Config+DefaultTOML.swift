@@ -84,7 +84,7 @@ extension Config {
     selection = "#ffffff19"
     border = "#545454"
     border_width = 1
-    corner_radius = 12
+    corner_radius = 8
     glass = false        # liquid glass behind the window, tinted with background (blur before macOS 26)
     show_icons = true
     eye = false           # an eye at the right of the search bar, in dimmed: iris and pupil follow the mouse pointer; false = no eye
