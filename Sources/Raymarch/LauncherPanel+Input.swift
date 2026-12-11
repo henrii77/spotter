@@ -47,6 +47,11 @@ extension LauncherPanel {
             break
         }
         if onLauncherHotkey(combo) { return nil }
+        if combo.modifiers == .command, let digit = Self.digits[combo.keyCode],
+           let scope = SearchScope(rawValue: digit), SearchScope.allCases.contains(where: { $0.modeName == mode.name }) {
+            if !event.isARepeat { onSearchScope(scope) }
+            return nil
+        }
         if k.back.contains(combo), let back = mode.onClose { back() }
         else if k.clear.contains(combo), !query.isEmpty { setQuery("") }
         else if k.actions.contains(combo) {

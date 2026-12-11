@@ -6,7 +6,7 @@ extension LauncherPanel {
     private func layoutContents(resultsHeight: CGFloat) {
         let a = config.appearance
         let typed = !query.isEmpty
-        let heading = mode.name == "apps" ? (typed ? "Search results" : "Suggestions") : (mode.name == FilesExtension.modeName ? "Files" : "Raymarch")
+        let heading = mode.name == "apps" ? (typed ? "Search results" : "Suggestions") : (SearchScope.allCases.first { $0.modeName == mode.name }?.title ?? "Raymarch")
         if sectionLabel.stringValue != heading { sectionLabel.stringValue = heading }
         if placeholder.isHidden != typed { placeholder.isHidden = typed }
         // An expanded launcher keeps its full height so it doesn't jump while typing.

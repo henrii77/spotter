@@ -45,6 +45,8 @@ Press `⌥Space` to open the launcher. Type an app or command name and press `Re
 | Semantic search | `[extensions.semantic]`, `dictionary:reverse` | Find an app, command, or word by meaning. Both need a local embeddings server. For reverse lookup, set `reverse = true` in `[extensions.dictionary]`. |
 | Transcription | `transcribe:record`, `transcribe:history`, `transcribe:models` | Dictate on device, browse past transcripts, or check model downloads. |
 
+**Search shortcuts.** In the launcher, ⌘1 searches applications, ⌘2 searches files and folders, ⌘3 searches commands, and ⌘4 returns to all results. Switching keeps the text you have typed.
+
 **File search.** The main launcher and Search Files share a local filename index. The first crawl runs in the background and publishes results as folders finish. Later launches can query the saved index immediately while Raymarch reconciles changes. Configure the folders and exclusions under `[extensions.files]`. Raymarch indexes names, paths and filesystem metadata.
 
 **Browser setup.** Run `passwords:browser_setup`. Open `chrome://extensions`, enable **Developer mode**, select **Load unpacked**, and choose the folder shown in Finder. Press `⌘⇧L` to fill the last login used on a site.

@@ -72,7 +72,7 @@ extension Config {
     padding = 8
     font = ""       # empty = system font
     font_size = 14
-    background = "#24242499"
+    background = "#1c1c1c99"
     foreground = "#F2F2F2"
     dimmed = "#B0B0B0"
     accent = "#C8C8C8"   # UI accents: running apps' kind, highlighted messages

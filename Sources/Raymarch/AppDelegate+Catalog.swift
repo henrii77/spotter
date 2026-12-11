@@ -78,6 +78,41 @@ extension AppDelegate {
         return q.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
+    func switchSearchScope(_ scope: SearchScope) {
+        guard panel.mode.name != scope.modeName else { return }
+        let mode: PanelMode
+        switch scope {
+        case .all: mode = appsMode
+        case .files:
+            guard let files = activeExtensions.compactMap({ $0 as? FilesExtension }).first else {
+                panel.showStatus("File search is disabled")
+                return
+            }
+            mode = files.fileMode
+        case .applications, .commands: mode = catalogMode(scope)
+        }
+        panel.present(mode, query: panel.query, selectQuery: false)
+    }
+
+    private func catalogMode(_ scope: SearchScope) -> PanelMode {
+        PanelMode(name: scope.modeName, placeholder: "Search " + scope.title.lowercased() + "…") { [unowned self] query in
+            let catalog = catalog(at: Date())
+            let ranked = Self.isBlank(query) ? catalog.unfiltered : catalog.index.rank(query, boost: catalog.boosts)
+            var hits = ranked.filter { index in
+                switch catalog.hits[index] {
+                case .app: scope == .applications
+                case .command: scope == .commands
+                }
+            }
+            let alias = query.trimmingCharacters(in: .whitespaces).lowercased()
+            if !alias.isEmpty, let exact = hits.firstIndex(where: { catalog.aliases[$0].contains { $0.lowercased() == alias } }) {
+                let hit = hits.remove(at: exact)
+                hits.insert(hit, at: 0)
+            }
+            return PanelResults(count: hits.count) { [unowned self] in row(catalog, hits[$0]) }
+        } onClose: { [unowned self] in switchSearchScope(.all) }
+    }
+
     var appsMode: PanelMode {
         PanelMode(name: "apps", placeholder: config.appearance.placeholder) { [unowned self] q in
             let catalog = catalog(at: Date())

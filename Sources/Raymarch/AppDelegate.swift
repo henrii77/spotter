@@ -67,6 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             return true
         }
+        panel.onSearchScope = { [unowned self] scope in switchSearchScope(scope) }
         panel.onToggleAgents = { [unowned self] in
             AgentRows.hidden.toggle()
             if panel.mode.name == AgentRows.rootMode { panel.updateResults() }

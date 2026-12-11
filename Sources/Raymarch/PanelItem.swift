@@ -144,6 +144,28 @@ final class PanelResults {
 /// What to do to a running app.
 enum AppControl { case quit, forceQuit, restart }
 
+enum SearchScope: Int, CaseIterable {
+    case applications = 1, files, commands, all
+
+    var modeName: String {
+        switch self {
+        case .applications: "applications-only"
+        case .files: FilesExtension.modeName
+        case .commands: "commands-only"
+        case .all: "apps"
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .applications: "Applications"
+        case .files: "Files"
+        case .commands: "Commands"
+        case .all: "All"
+        }
+    }
+}
+
 /// What the panel is currently searching, e.g. apps or clipboard history.
 struct PanelMode {
     let name: String

@@ -25,7 +25,7 @@ final class FilesExtension: LauncherExtension {
     private var asked = ""
     private var requestID = 0
     private var dedicated = false
-    static let modeName = "file-search"
+    nonisolated static let modeName = "file-search"
     private let generation = OSAllocatedUnfairLock(initialState: 0)
     /// File icons by type, so a folder of PDFs loads one icon.
     private var icons: [String: NSImage] = [:]
@@ -101,13 +101,16 @@ final class FilesExtension: LauncherExtension {
         hits = []
     }
 
+    private lazy var searchIcon = NSWorkspace.shared.icon(for: UTType(filenameExtension: "savedSearch") ?? .folder)
+
     var commands: [Command] {
-        [Command(id: "search_files", title: "Search Files", keepsOpen: true, defaultSymbol: "folder.badge.magnifyingglass") { [unowned self] in
+        [Command(id: "search_files", title: "Search Files", keepsOpen: true, defaultSymbol: "magnifyingglass",
+                 image: searchIcon) { [unowned self] in
             host.present(fileMode, "")
         }]
     }
 
-    private var fileMode: PanelMode {
+    var fileMode: PanelMode {
         PanelMode(name: Self.modeName, placeholder: "Search files and folders by name…") { [unowned self] query in
             let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
             let found = results(for: text, filesOnly: true)

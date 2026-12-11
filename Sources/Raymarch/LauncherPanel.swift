@@ -132,6 +132,7 @@ final class LauncherPanel: NSPanel, NSTextFieldDelegate, NSWindowDelegate {
     var onToggleAgents: () -> String = { "" }
     var hotkeyFor: (HotkeyTarget) -> KeyCombo? = { _ in nil }
     /// [hotkeys.launcher]: runs the command bound to the keys, if any; returns whether one ran.
+    var onSearchScope: (SearchScope) -> Void = { _ in }
     var onLauncherHotkey: (KeyCombo) -> Bool = { _ in false }
     /// Called with true when recording starts, so global hotkeys can be paused, and false when it ends.
     var onRecording: (Bool) -> Void = { _ in }
