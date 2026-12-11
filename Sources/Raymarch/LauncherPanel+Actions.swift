@@ -26,11 +26,6 @@ extension LauncherPanel {
                                     width: ceil(label.width), height: ceil(label.height))
         // In a sub-view the close key's caps and "Back" lead on the left.
         var left = pad * 1.5
-        footerIcon.isHidden = state.back
-        if !state.back, let size = footerIcon.image?.size {
-            footerIcon.frame = NSRect(x: left, y: ((fh - size.height) / 2).rounded(), width: size.width, height: size.height)
-            left = footerIcon.frame.maxX + pad
-        }
         backKeys.isHidden = !state.back
         backLabel.isHidden = !state.back
         if state.back {

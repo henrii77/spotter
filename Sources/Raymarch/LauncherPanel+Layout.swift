@@ -261,10 +261,7 @@ extension LauncherPanel {
         footerActionDivider.wantsLayer = true
         footerActionDivider.layer?.backgroundColor = NSColor(a.dimmed).withAlphaComponent(0.32).cgColor
         backKeys.keys = config.keybinds.close.first?.symbols ?? ["esc"]
-        let iconSize = NSSize(width: a.fontSize * 1.4, height: a.fontSize * 1.4)
-        footerIcon.image = NSImage(cgImage: AppIcon.image(config.icon, pixels: Int(ceil(iconSize.width * 2))), size: iconSize)
-        footerIcon.alphaValue = 0.8
-        for v in [footerIcon, footerLine, footerActionDivider, status, actionsLabel, actionsKeys, backKeys, backLabel] { footer.addSubview(v) }
+        for v in [footerLine, footerActionDivider, status, actionsLabel, actionsKeys, backKeys, backLabel] { footer.addSubview(v) }
         footer.isHidden = !a.footer
         root.addSubview(footer)
         footerHeight = !a.footer ? 0
