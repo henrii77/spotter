@@ -21,6 +21,9 @@ final class FilesExtension: LauncherExtension {
     private var hits: [FileSearch.Hit] = []
     /// The text the newest query is for.
     private var asked = ""
+    private var requestID = 0
+    private var dedicated = false
+    static let modeName = "file-search"
     private let runner = Runner()
     /// File icons by type, so a folder of PDFs loads one icon.
     private var icons: [String: NSImage] = [:]
@@ -34,62 +37,96 @@ final class FilesExtension: LauncherExtension {
     }
 
     func apply(_ s: ExtensionSettings) throws {
+        panelDidClose()
         scopes = try s.strings("paths").map { ($0 as NSString).expandingTildeInPath }
         excluded = Set(try s.strings("exclude"))
         maxResults = max(1, try s.int("max_results"))
         minLength = max(1, try s.int("min_length"))
-        answered = ""
-        asked = ""
-        hits = []
     }
 
-    func disable() { runner.cancel() }
+    func disable() { panelDidClose() }
 
     func panelDidClose() {
         runner.cancel()
+        requestID += 1
         asked = ""
+        answered = ""
+        hits = []
+    }
+
+    var commands: [Command] {
+        [Command(id: "search_files", title: "Search Files", keepsOpen: true, defaultSymbol: "folder.badge.magnifyingglass") { [unowned self] in
+            host.present(fileMode, "")
+        }]
+    }
+
+    private var fileMode: PanelMode {
+        PanelMode(name: Self.modeName, placeholder: "Search files and folders by name…") { [unowned self] query in
+            let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+            let found = results(for: text, filesOnly: true)
+            if !found.isEmpty {
+                return PanelResults(count: found.count, selectionIDs: found.map(\.path)) { [unowned self] in item(found[$0]) }
+            }
+            let message: String
+            if text.isEmpty { message = "Type a file or folder name" }
+            else if answered != text { message = "Searching files…" }
+            else { message = "No matching files" }
+            return PanelResults([PanelItem(title: message, iconPath: nil, keepsOpen: true) {}])
+        } onClose: { [unowned self] in host.root("") } onLeave: { [unowned self] in panelDidClose() }
     }
 
     func trail(for query: String) -> [PanelItem] {
-        let text = query.trimmingCharacters(in: .whitespaces)
-        guard text.count >= minLength, let spotlight = FileSearch.query(for: text) else { return [] }
-        if text != asked { search(text, spotlight) }
-        let shown = text == answered ? hits : hits.filter { FileSearch.matches($0.name, text) }
-        return shown.prefix(maxResults).map(item)
+        results(for: query.trimmingCharacters(in: .whitespacesAndNewlines), filesOnly: false).map(item)
     }
 
-    private func search(_ text: String, _ spotlight: String) {
-        asked = text
-        let scopes = scopes, excluded = excluded, limit = maxResults
-        runner.run(spotlight, scopes: scopes) { [weak self] found in
-            // Off the main thread: drop the noise and rank, then hand over what will be shown.
-            let kept = FileSearch.rank(found.filter { !FileSearch.isNoise($0.path, excluded: excluded) }, for: text)
-            let top = Array(kept.prefix(limit * 2))
-            DispatchQueue.main.async {
-                MainActor.assumeIsolated {
-                    guard let self, self.asked == text else { return }
-                    self.answered = text
-                    if top != self.hits {
+    private func results(for text: String, filesOnly: Bool) -> [FileSearch.Hit] {
+        guard text.count >= (filesOnly ? 1 : minLength), let spotlight = FileSearch.query(for: text) else {
+            if !asked.isEmpty { panelDidClose() }
+            return []
+        }
+        if text != asked || dedicated != filesOnly {
+            dedicated = filesOnly
+            asked = text
+            requestID += 1
+            let id = requestID, excluded = excluded, limit = maxResults
+            let scopes = scopes
+            runner.run(spotlight, scopes: scopes) { [weak self] found, cancelled in
+                guard let self else { return }
+                @Sendable func publish(_ matches: [FileSearch.Hit]) {
+                    let top = Array(FileSearch.rank(matches, for: text).prefix(limit))
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self, self.requestID == id else { return }
+                        self.answered = text
                         self.hits = top
-                        self.host.refresh("apps")
+                        self.host.refresh(filesOnly ? Self.modeName : "apps")
                     }
                 }
+                var kept = found.filter { !FileSearch.isNoise($0.path, excluded: excluded) }
+                if filesOnly && kept.isEmpty && !cancelled() {
+                    kept = FileSearch.scan(for: text, scopes: scopes, excluded: excluded, limit: 300,
+                                           onProgress: publish, cancelled: cancelled)
+                }
+                if !cancelled() { publish(kept) }
             }
         }
+        return text == answered ? hits : hits.filter { FileSearch.matches($0.name, text) }
     }
 
     private func item(_ hit: FileSearch.Hit) -> PanelItem {
-        PanelItem(title: hit.name, iconPath: nil, image: icon(hit.path),
-                  kind: ItemKind(label: FileSearch.folder(of: hit.path, home: home), standalone: true),
-                  restoresFocus: false) { [opener] in
-            if !opener(hit.path) { NSWorkspace.shared.open(URL(fileURLWithPath: hit.path)) }
+        let url = URL(fileURLWithPath: hit.path)
+        return PanelItem(title: hit.name, iconPath: nil, image: icon(hit.path),
+                        kind: ItemKind(label: FileSearch.folder(of: hit.path, home: home), standalone: true),
+                        restoresFocus: false, openInApp: ("Reveal in Finder", {
+                            NSWorkspace.shared.activateFileViewerSelecting([url])
+                        })) { [opener] in
+            if !opener(hit.path) { NSWorkspace.shared.open(url) }
         }
     }
 
     private func icon(_ path: String) -> NSImage {
         let ext = (path as NSString).pathExtension.lowercased()
         var isDir: ObjCBool = false
-        let folder = ext.isEmpty && FileManager.default.fileExists(atPath: path, isDirectory: &isDir) && isDir.boolValue
+        let folder = FileManager.default.fileExists(atPath: path, isDirectory: &isDir) && isDir.boolValue
         let key = folder ? "/folder" : ext
         if let hit = icons[key] { return hit }
         let type = folder ? UTType.folder : (UTType(filenameExtension: ext) ?? .data)
@@ -113,7 +150,7 @@ private final class Runner: @unchecked Sendable {
         }
     }
 
-    func run(_ spotlight: String, scopes: [String], done: @escaping @Sendable ([FileSearch.Hit]) -> Void) {
+    func run(_ spotlight: String, scopes: [String], done: @escaping @Sendable ([FileSearch.Hit], () -> Bool) -> Void) {
         let generation = state.withLockUnchecked { s -> Int in
             s.generation += 1
             if let q = s.running { MDQueryStop(q) }
@@ -121,8 +158,12 @@ private final class Runner: @unchecked Sendable {
         }
         queue.async { [self] in
             // A newer query was asked for while this one waited: skip it.
-            guard state.withLockUnchecked({ $0.generation }) == generation,
-                  let q = MDQueryCreate(kCFAllocatorDefault, spotlight as CFString, nil, nil) else { return }
+            let cancelled = { self.state.withLockUnchecked { $0.generation != generation } }
+            guard !cancelled() else { return }
+            guard let q = MDQueryCreate(kCFAllocatorDefault, spotlight as CFString, nil, nil) else {
+                done([], cancelled)
+                return
+            }
             MDQuerySetSearchScope(q, scopes as CFArray, 0)
             MDQuerySetMaxCount(q, fetch)
             state.withLockUnchecked { $0.running = q }
@@ -142,7 +183,7 @@ private final class Runner: @unchecked Sendable {
                 hits.append(FileSearch.Hit(path: path, lastUsed: MDItemCopyAttribute(item, kMDItemLastUsedDate) as? Date,
                                            modified: MDItemCopyAttribute(item, kMDItemContentModificationDate) as? Date))
             }
-            done(hits)
+            done(hits, cancelled)
         }
     }
 }

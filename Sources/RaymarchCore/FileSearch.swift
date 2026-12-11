@@ -76,6 +76,39 @@ public enum FileSearch {
         }
     }
 
+    /// Searches readable folders off the main thread when Spotlight has no usable matches.
+    public static func scan(for text: String, scopes: [String], excluded: Set<String>, limit: Int,
+                            onProgress: ([Hit]) -> Void = { _ in }, cancelled: () -> Bool) -> [Hit] {
+        var hits: [Hit] = []
+        var seen = Set<String>()
+        var lastProgress = Date.distantPast
+        let fm = FileManager.default
+        for scope in scopes {
+            guard !cancelled(), hits.count < limit else { break }
+            let root = URL(fileURLWithPath: scope, isDirectory: true).standardizedFileURL
+            guard !isNoise(root.path, excluded: excluded),
+                  let entries = fm.enumerator(at: root, includingPropertiesForKeys: [.contentModificationDateKey],
+                                              options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { continue }
+            for case let url as URL in entries {
+                if cancelled() { return [] }
+                let name = url.lastPathComponent
+                if excluded.contains(name) || url.pathExtension.lowercased() == "app" {
+                    entries.skipDescendants()
+                    continue
+                }
+                guard matches(name, text), seen.insert(url.path).inserted else { continue }
+                let modified = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+                hits.append(Hit(path: url.path, lastUsed: nil, modified: modified))
+                if Date().timeIntervalSince(lastProgress) >= 0.2 {
+                    onProgress(hits)
+                    lastProgress = Date()
+                }
+                if hits.count == limit { break }
+            }
+        }
+        return hits
+    }
+
     /// The folder a file is in, with the home folder shown as "~".
     public static func folder(of path: String, home: String) -> String {
         let dir = (path as NSString).deletingLastPathComponent

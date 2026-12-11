@@ -18,6 +18,21 @@ import Testing
         #expect(!FileSearch.isNoise("/Users/me/Documents/README.md", excluded: ex))
     }
 
+    @Test func unindexedFolders() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        for path in ["Notes/Invoice-2024.pdf", "Library/Invoice-2024.pdf", ".private/Invoice-2024.pdf"] {
+            let url = root.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data().write(to: url)
+        }
+        let scopes = [root.path, root.appendingPathComponent("Notes").path]
+        let matches = FileSearch.scan(for: "inv 2024", scopes: scopes, excluded: ["Library"], limit: 8) { false }
+        #expect(matches.count == 1)
+        #expect(matches.first?.path.hasSuffix("/" + root.lastPathComponent + "/Notes/Invoice-2024.pdf") == true)
+        #expect(FileSearch.scan(for: "inv", scopes: scopes, excluded: [], limit: 8) { true }.isEmpty)
+    }
+
     @Test func ranking() {
         let old = Date(timeIntervalSince1970: 0), new = Date()
         let hits = [FileSearch.Hit(path: "/a/my-report.pdf", lastUsed: new, modified: new),
