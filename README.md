@@ -2,6 +2,8 @@
 
 ## Classic launcher
 
+![Classic launcher with sample commands](docs/screenshots/classic-launcher.png)
+
 For this fork, clone the classic launcher branch and run it on macOS:
 
 ```sh
