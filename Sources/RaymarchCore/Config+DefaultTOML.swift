@@ -72,17 +72,17 @@ extension Config {
     padding = 8
     font = ""       # empty = system font
     font_size = 14
-    background = "#191D29CA"
-    foreground = "#F1F2F6"
-    dimmed = "#AFB5C2"
-    accent = "#A8BDF1"   # UI accents: running apps' kind, highlighted messages
+    background = "#242424"
+    foreground = "#F2F2F2"
+    dimmed = "#B0B0B0"
+    accent = "#C8C8C8"   # UI accents: running apps' kind, highlighted messages
     symbols = ""         # command symbols; empty = accent
     working = "#dbbc7f"  # title and spinner of a coding agent that is working (rex, herdr)
     self_modify = "#d699b6" # the same for an agent ai:self_modify started
     finished_agent = "#7fbbb3" # a finished self_modify agent, at the top until you open it
     blocked_agent = "#e67e80" # an agent that is blocked: it waits for you
-    selection = "#B7C9EC29"
-    border = "#888F9C80"
+    selection = "#383838"
+    border = "#545454"
     border_width = 1
     corner_radius = 12
     glass = false        # liquid glass behind the window, tinted with background (blur before macOS 26)

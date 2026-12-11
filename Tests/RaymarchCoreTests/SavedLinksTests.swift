@@ -107,7 +107,7 @@ import Testing
         #expect(Config.standard.keybinds.copy == [try KeyCombo(parsing: "cmd+c")])
         // The look that the passwords browser extension gets.
         let theme = Config.standard.appearance.browserTheme(family: "Menlo")
-        #expect(theme == ["bg": "#191d29ca", "fg": "#f1f2f6", "dim": "#afb5c2", "accent": "#a8bdf1", "sel": "#b7c9ec29", "border": "#888f9c80",
+        #expect(theme == ["bg": "#242424", "fg": "#f2f2f2", "dim": "#b0b0b0", "accent": "#c8c8c8", "sel": "#383838", "border": "#545454",
                           "bw": "1px", "radius": "12px", "size": "12px", "font": "Menlo"])
         #expect(Config.standard.appearance.browserTheme(family: "")["font"] == nil)
         #expect(try RGBA(hex: "#10203080").css == "#10203080")
