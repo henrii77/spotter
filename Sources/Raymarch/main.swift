@@ -17,7 +17,7 @@ let args = CommandLine.arguments.dropFirst()
 UserDefaults.standard.register(defaults: ["NSAutoFillHeuristicsEnabled": false])
 
 if args.contains("--help") {
-    print("usage: raymarch [--check | --show | --snapshot FILE | --bench | --index-words | --icon FILE | --icon-sheet FILE | --iconset DIR]\n  --check       validate the config and exit\n  --show        open the launcher immediately\n  --snapshot    render the launcher to a PNG and exit\n  --bench       time searching, typing, moving the selection and opening, then exit\n  --index-words make the word index of dictionary:reverse and exit\n  --icon        render the configured app icon to a 1024px PNG and exit\n  --icon-sheet  render every icon style to one PNG and exit\n  --iconset     write the configured icon as an .iconset directory (for iconutil) and exit")
+    print("usage: spotter [--check | --show | --snapshot FILE | --bench | --index-words | --icon FILE | --icon-sheet FILE | --iconset DIR]\n  --check       validate the config and exit\n  --show        open the launcher immediately\n  --snapshot    render the launcher to a PNG and exit\n  --bench       time searching, typing, moving the selection and opening, then exit\n  --index-words make the word index of dictionary:reverse and exit\n  --icon        render the configured app icon to a 1024px PNG and exit\n  --icon-sheet  render every icon style to one PNG and exit\n  --iconset     write the configured icon as an .iconset directory (for iconutil) and exit")
     exit(0)
 }
 

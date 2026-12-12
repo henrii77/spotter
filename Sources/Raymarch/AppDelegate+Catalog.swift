@@ -222,7 +222,8 @@ extension AppDelegate {
         case .command(let c):
             let title = c.stateTitle?() ?? c.title
             let parts = title.split(separator: ":", maxSplits: 1)
-            let qualified = parts.count == 2 && c.id.hasPrefix(String(parts[0]) + ":")
+            let scope = parts.first == "spotter" ? "raymarch" : String(parts.first ?? "")
+            let qualified = parts.count == 2 && c.id.hasPrefix(scope + ":")
             let displayTitle = qualified ? parts[1].replacingOccurrences(of: "_", with: " ").localizedCapitalized : title
             var row = PanelItem(title: displayTitle, iconPath: nil,
                              sourceLabel: qualified ? String(parts[0]).localizedCapitalized : "",

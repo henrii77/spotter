@@ -6,7 +6,7 @@ extension LauncherPanel {
     private func layoutContents(resultsHeight: CGFloat) {
         let a = config.appearance
         let typed = !query.isEmpty
-        let heading = mode.name == "apps" ? (typed ? "Search results" : "Suggestions") : (SearchScope.allCases.first { $0.modeName == mode.name }?.title ?? "Raymarch")
+        let heading = mode.name == "apps" ? (typed ? "Search results" : "Suggestions") : (SearchScope.allCases.first { $0.modeName == mode.name }?.title ?? "Spotter")
         if sectionLabel.stringValue != heading { sectionLabel.stringValue = heading }
         if placeholder.isHidden != typed { placeholder.isHidden = typed }
         // An expanded launcher keeps its full height so it doesn't jump while typing.
@@ -176,7 +176,7 @@ extension LauncherPanel {
     /// The color space rows are drawn in: the window's, so what they draw reaches the screen unconverted.
     var pixelSpace: CGColorSpace { colorSpace?.cgColorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)! }
 
-    /// Raymarch's own logo (`[icon]`) for "raymarch", an SF Symbol if the text names one, otherwise the
+    /// Spotter's own logo (`[icon]`) for "raymarch", an SF Symbol if the text names one, otherwise the
     /// text itself drawn centered. Either is drawn once
     /// into pixels at the icon's size, so a row showing it copies them instead of filling the symbol's
     /// outline again.

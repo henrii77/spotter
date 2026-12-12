@@ -17,7 +17,7 @@ final class SelfUpdate {
         ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"].first { FileManager.default.isExecutableFile(atPath: $0) }
     }
 
-    /// $1 brew, $2 the app bundle ("" when Raymarch does not run from one), $3 Raymarch's process ID,
+    /// $1 brew, $2 the app bundle ("" when Spotter does not run from one), $3 Spotter's process ID,
     /// $4 the busy marker. It waits while Raymarch records or transcribes, as scripts/install.sh does.
     private static let script = #"""
     trap '' HUP PIPE
@@ -25,7 +25,7 @@ final class SelfUpdate {
     export NONINTERACTIVE=1 HOMEBREW_NO_ENV_HINTS=1 HOMEBREW_NO_COLOR=1
     say() { echo "raymarch-update: $*"; }
     fail() { say "failed: $*"; exit 1; }
-    versions() { "$BREW" list --versions raymarch-transcribe 2>/dev/null; "$BREW" list --cask --versions raymarch 2>/dev/null; }
+    versions() { "$BREW" list --versions raymarch-transcribe 2>/dev/null; "$BREW" list --cask --versions spotter 2>/dev/null; }
     idle() {
       waited=0
       while [ -f "$BUSY" ] && kill -0 "$(cat "$BUSY" 2>/dev/null || echo 0)" 2>/dev/null && [ "$waited" -lt 1800 ]; do
@@ -41,26 +41,26 @@ final class SelfUpdate {
       "$BREW" upgrade --formula raymarch-transcribe || fail "raymarch-transcribe did not upgrade"
     fi
     cask=no
-    if "$BREW" list --cask --versions raymarch >/dev/null 2>&1; then
+    if "$BREW" list --cask --versions spotter >/dev/null 2>&1; then
       cask=yes
-      if [ -n "$("$BREW" outdated --cask raymarch 2>/dev/null)" ]; then
+      if [ -n "$("$BREW" outdated --cask spotter 2>/dev/null)" ]; then
         idle
-        say "Upgrading Raymarch"
-        "$BREW" upgrade --cask raymarch || fail "Raymarch did not upgrade"
+        say "Upgrading Spotter"
+        "$BREW" upgrade --cask spotter || fail "Spotter did not upgrade"
       fi
     fi
     if [ "$before" = "$(versions)" ]; then
-      [ "$cask" = yes ] && say "done: Raymarch is up to date" || say "done: Up to date; Raymarch itself is not installed with Homebrew"
+      [ "$cask" = yes ] && say "done: Spotter is up to date" || say "done: Up to date; Spotter itself is not installed with Homebrew"
       exit 0
     fi
     idle
-    say "Restarting Raymarch"
+    say "Restarting Spotter"
     if kill -0 "$PID" 2>/dev/null; then
       kill "$PID"
       for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25; do kill -0 "$PID" 2>/dev/null || break; sleep 0.2; done
     fi
     if [ -n "$APP" ] && ! pgrep -f "$APP/Contents/MacOS/" >/dev/null; then open -g "$APP"; fi
-    say "done: Raymarch is updated"
+    say "done: Spotter is updated"
     """#
 
     func start() {

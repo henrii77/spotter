@@ -408,9 +408,9 @@ final class TranscribeExtension: LauncherExtension {
                 button.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
             }
             button.title = " " + text
-            button.toolTip = "Raymarch: transcription models"
+            button.toolTip = "Spotter: transcription models"
         }
-        let lines = ["Raymarch transcription models"] + models.map { "\($0.name): \($0.status)" }
+        let lines = ["Spotter transcription models"] + models.map { "\($0.name): \($0.status)" }
         let menu = item.menu ?? NSMenu()
         item.menu = menu
         menu.autoenablesItems = false

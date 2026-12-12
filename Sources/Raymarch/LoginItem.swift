@@ -22,7 +22,7 @@ enum LoginItem {
             NSLog("raymarch: could not \(enabled ? "enable" : "disable") launch at login: \(error)")
         }
         if service.status == .requiresApproval {
-            NSLog("raymarch: approve Raymarch under System Settings > General > Login Items")
+            NSLog("raymarch: approve Spotter under System Settings > General > Login Items")
         }
     }
 }

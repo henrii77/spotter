@@ -3,13 +3,14 @@ import PackageDescription
 import Foundation
 
 // The upstream Vault submodule requires separate repository access.
-let includeVault = ProcessInfo.processInfo.environment["RAYMARCH_WITHOUT_VAULT"] != "1"
+let environment = ProcessInfo.processInfo.environment
+let includeVault = (environment["SPOTTER_WITHOUT_VAULT"] ?? environment["RAYMARCH_WITHOUT_VAULT"]) != "1"
 
 let package = Package(
-    name: "Raymarch",
+    name: "Spotter",
     platforms: [.macOS(.v13)],
     products: [
-        .executable(name: "raymarch", targets: ["Raymarch"]),
+        .executable(name: "spotter", targets: ["Raymarch"]),
     ],
     dependencies: includeVault ? [
         // The password manager, a git submodule: git submodule update --init

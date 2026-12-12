@@ -145,7 +145,7 @@ final class WiFiExtension: NSObject, LauncherExtension, CLLocationManagerDelegat
                 return PanelResults([PanelItem(title: "Wi-Fi is off", iconPath: nil, symbol: "wifi.slash",
                                                kind: ItemKind(label: "Turn On", standalone: true), keepsOpen: true) { [unowned self] in turnOn() }])
             case .unnamed:
-                return PanelResults([PanelItem(title: "Allow Location Services for Raymarch to see network names", iconPath: nil,
+                return PanelResults([PanelItem(title: "Allow Location Services for Spotter to see network names", iconPath: nil,
                                                symbol: "location.slash", kind: ItemKind(label: "Open Settings", standalone: true),
                                                restoresFocus: false) {
                     NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices")!)

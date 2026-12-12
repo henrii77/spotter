@@ -52,7 +52,7 @@ public final class FilenameIndex: @unchecked Sendable {
                 if !cancelled { changed(true) }
             } catch {
                 guard !cancelled else { return }
-                NSLog("Raymarch file index: %@", error.localizedDescription)
+                NSLog("Spotter file index: %@", error.localizedDescription)
                 changed(true)
             }
         }
@@ -81,7 +81,7 @@ public final class FilenameIndex: @unchecked Sendable {
                     return try writer.containsDirectory(path)
                 }
                 try synchronize(batch.full ? policy.roots : Array(paths), recursive: batch.full, db: writer)
-            } catch { NSLog("Raymarch file update: %@", error.localizedDescription) }
+            } catch { NSLog("Spotter file update: %@", error.localizedDescription) }
         }
     }
 

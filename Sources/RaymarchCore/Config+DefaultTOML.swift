@@ -192,7 +192,7 @@ extension Config {
     disabled = []
 
     # Built-in commands are listed in the launcher next to apps. Give each a symbol:
-    # an SF Symbol name (e.g. "arrow.clockwise"), "raymarch" for Raymarch's logo ([icon]),
+    # an SF Symbol name (e.g. "arrow.clockwise"), "raymarch" for Spotter's logo ([icon]),
     # or any short text such as an emoji.
     # Symbols are drawn in appearance.symbols. Commands without a symbol show "?".
     # Browse names in the SF Symbols app.
@@ -295,7 +295,7 @@ extension Config {
     # ai:self_modify: type a change and a Claude Code agent makes it in Raymarch's source, in a
     # new Rex session; Rex starts a headless server if none is running. Agents need the rex extension
     # to show in the launcher. ai:close_self_modify ends the Rex sessions of all those agents.
-    self_modify_dir = ""                 # Raymarch's source; empty = where this build was made (the main checkout, for a build from a git worktree)
+    self_modify_dir = ""                 # Spotter's source; empty = where this build was made (the main checkout, for a build from a git worktree)
     self_modify_rex = ""                 # the rex command; empty = find it on the PATH or inside Rex.app
     self_modify_command = "claude"       # the agent, run with your login shell's environment
     self_modify_model = "claude-opus-5-5"
@@ -304,7 +304,7 @@ extension Config {
     self_modify_notify = true            # a notification when the agent finishes (needs the rex extension); it then leads the root search until you open it
     self_modify_notify_opens_agent = true # clicking the notification shows the agent's pane in Rex; false = opens the launcher
     self_modify_mute = false             # true = mute the self_modify agent's tab in Rex: no Rex sound or notification when it finishes
-    self_modify_context = "You are changing Raymarch, a keyboard launcher for macOS written in Swift with AppKit, from inside Raymarch itself: the user typed the request into Raymarch's ai:self_modify command and is not watching this terminal, so don't ask questions; decide, make the change and finish. Sources/Raymarch holds the app and Sources/RaymarchCore the parts with tests. Every setting, with its documented default, is in Config.defaultTOML in Sources/RaymarchCore/Config.swift. Meet a request with a change to the user's config file when a setting already covers it, and with a code change otherwise, adding a setting for new behavior. Follow AGENTS.md and the user's CLAUDE.md. After a code change run make test, commit, then run make install, which merges your branch into main, rebuilds Raymarch from main and restarts it, so the installed copy has the work of every agent; it waits while Raymarch is recording or another install runs, so let it. If it stops on a merge conflict or a failed test, fix that on your branch, commit and run it again. Never install in another way. Commit in every git repository you change."
+    self_modify_context = "You are changing Spotter, a keyboard launcher for macOS written in Swift with AppKit, from inside Spotter itself: the user typed the request into Spotter's ai:self_modify command and is not watching this terminal, so don't ask questions; decide, make the change and finish. Sources/Raymarch holds the app and Sources/RaymarchCore the parts with tests. Every setting, with its documented default, is in Config.defaultTOML in Sources/RaymarchCore/Config.swift. Meet a request with a change to the user's config file when a setting already covers it, and with a code change otherwise, adding a setting for new behavior. Follow AGENTS.md and the user's CLAUDE.md. After a code change run make test, commit, then run make install, which merges your branch into main, rebuilds Spotter from main and restarts it, so the installed copy has the work of every agent; it waits while Spotter is recording or another install runs, so let it. If it stops on a merge conflict or a failed test, fix that on your branch, commit and run it again. Never install in another way. Commit in every git repository you change."
 
     # Clipboard history: copied text is remembered; clipboard:history browses it.
     # clipboard:typewrite types the clipboard's text key by key into the frontmost app, for fields that
@@ -614,7 +614,7 @@ extension Config {
     # Words the transcription bends toward: names and terms it would mishear. A second model listens for
     # each one and fixes what sounds like it ("Telphibious" → "Talthybius"), then case, spaces and hyphens
     # ("stormy seas" → "StormySeas"). Real words that sound alike can be pulled too ("herder" → "Herdr").
-    vocabulary = []      # e.g. ["Raymarch", "Talthybius", "Typst"]
+    vocabulary = []      # e.g. ["Spotter", "Talthybius", "Typst"]
     remove_fillers = true  # remove um, uh, er, ah, hmm and mm, with their comma or full stop; false keeps them
     cancel_key = "escape"  # while a record hotkey is held: stop and discard the recording; "" = none
     copy_key = "c"         # while a record hotkey is held: stop, transcribe and only copy the text, no paste; "" = none
@@ -626,7 +626,7 @@ extension Config {
     # run is required. Raymarch loads your login shell environment and starts in your home folder.
     # cwd changes the folder. "~" expands to your home folder, and relative paths start there.
     # Set argument to show a prompt before the script runs. Use {query} as an unquoted shell word,
-    # or use "$1" or "$RAYMARCH_QUERY". Raymarch passes empty text when there is no argument.
+    # or use "$1" or "$RAYMARCH_QUERY". Spotter passes empty text when there is no argument.
     # output defaults to "silent". "copy" copies stdout, "paste" copies and pastes it,
     # "show" lists its lines (Enter copies one), and "notify" sends a macOS notification.
     # timeout is in seconds and defaults to 30. confirm defaults to false.

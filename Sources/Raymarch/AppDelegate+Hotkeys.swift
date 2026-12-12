@@ -22,7 +22,7 @@ extension AppDelegate {
         }
         if let combo {
             let reserved = [config.hotkey] + [config.colorPicker.hotkey].compactMap { $0 }
-            if reserved.contains(combo) { return "\(combo.symbols.joined()) is already a Raymarch shortcut" }
+            if reserved.contains(combo) { return "\(combo.symbols.joined()) is already a Spotter shortcut" }
         }
         guard let url = configURL, var text = try? String(contentsOf: url, encoding: .utf8) else {
             return "Couldn't read the config"

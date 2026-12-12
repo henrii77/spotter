@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds Raymarch.app, replaces the installed copy and restarts it. Safe to run repeatedly.
+# Builds Spotter.app, replaces the installed copy and restarts it. Safe to run repeatedly.
 #   scripts/install.sh            install to ~/Applications (or $INSTALL_DIR)
 # The installed copy is always a build of main ($INTEGRATION_BRANCH), so an install from one branch
 # never removes the work of another. On another branch, in a worktree or not, the script first merges
@@ -51,7 +51,7 @@ if [ -z "${INSTALL_BRANCH:-}" ] && [ "$BRANCH" != "$MAIN" ] && git rev-parse -q 
 fi
 
 DEST_DIR=${INSTALL_DIR:-$HOME/Applications}
-DEST="$DEST_DIR/Raymarch.app"
+DEST="$DEST_DIR/Spotter.app"
 STAGE=.build/stage
 
 # Stop here when the build fails: the installed copy stays in place and stays running.
@@ -64,17 +64,17 @@ mkdir -p "$DEST_DIR"
 BUSY="$HOME/Library/Caches/dev.raymarch.Raymarch/busy"
 waited=0
 while [ -f "$BUSY" ] && kill -0 "$(cat "$BUSY" 2>/dev/null || echo 0)" 2>/dev/null; do
-  [ "$waited" -eq 0 ] && echo "install: Raymarch is recording; waiting for it to finish"
+  [ "$waited" -eq 0 ] && echo "install: Spotter is recording; waiting for it to finish"
   [ "$waited" -ge "${BUSY_WAIT:-1800}" ] && { echo "install: still recording after ${waited}s; restarting anyway"; break; }
   sleep 1
   waited=$((waited + 1))
 done
 
 # Quit the running copy (only the installed bundle, not one started with make run) and wait for it to exit.
-if pgrep -f "$DEST/Contents/MacOS/raymarch" >/dev/null; then
-  pkill -f "$DEST/Contents/MacOS/raymarch" || true
+if pgrep -f "$DEST/Contents/MacOS/spotter" >/dev/null; then
+  pkill -f "$DEST/Contents/MacOS/spotter" || true
   for _ in 1 2 3 4 5 6 7 8 9 10; do
-    pgrep -f "$DEST/Contents/MacOS/raymarch" >/dev/null || break
+    pgrep -f "$DEST/Contents/MacOS/spotter" >/dev/null || break
     sleep 0.2
   done
 fi

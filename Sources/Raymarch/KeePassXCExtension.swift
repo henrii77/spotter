@@ -180,7 +180,7 @@ final class KeePassXCExtension: LauncherExtension {
     private var saved: String? { Keychain.read(service: Self.keychainService, account: database) }
 
     /// Asks for the master password in the launcher, saves it and lists the database.
-    private func askForPassword(_ info: String = "Raymarch keeps the master password in your keychain.") {
+    private func askForPassword(_ info: String = "Spotter keeps the master password in your keychain.") {
         PanelPrompt(host: host).ask("Unlock \(name)", info,
                                     [.secret("Master password")], button: "Unlock") { [unowned self] typed in
             Keychain.save(typed[0], service: Self.keychainService, account: database)

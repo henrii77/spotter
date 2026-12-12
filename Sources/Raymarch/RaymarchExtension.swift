@@ -141,7 +141,7 @@ final class RaymarchExtension: LauncherExtension {
         let log = { _ = NSWorkspace.shared.open(SelfUpdate.log) }
         switch state {
         case .running(let s):
-            return [PanelItem(title: "Updating Raymarch: \(s)", iconPath: nil, kind: kind, working: true, action: log)]
+            return [PanelItem(title: "Updating Spotter: \(s)", iconPath: nil, kind: kind, working: true, action: log)]
         case .done(let s):
             return [PanelItem(title: s, iconPath: nil, symbol: "checkmark.circle", kind: kind, action: log)]
         case .failed(let s):
@@ -163,7 +163,7 @@ final class RaymarchExtension: LauncherExtension {
             if text.isEmpty {
                 rows.append(message("Type a change; Enter starts \(selfModify.model) in Rex to make it"))
             } else {
-                rows.append(PanelItem(title: "Change Raymarch: \(text)", iconPath: nil, symbol: "wand.and.stars",
+                rows.append(PanelItem(title: "Change Spotter: \(text)", iconPath: nil, symbol: "wand.and.stars",
                                       kind: ItemKind(label: "Rex agent", standalone: true), keepsOpen: true) { [unowned self] in
                     startSelfModify(text)
                 })
@@ -178,12 +178,12 @@ final class RaymarchExtension: LauncherExtension {
         let s = selfModify
         let dir = s.dir.isEmpty ? Self.builtFrom : s.dir
         guard FileManager.default.fileExists(atPath: dir + "/Package.swift") else {
-            return failSelfModify("Raymarch's source isn't at \(dir); set extensions.raymarch.self_modify_dir")
+            return failSelfModify("Spotter's source isn't at \(dir); set extensions.raymarch.self_modify_dir")
         }
         guard let rex = RexExtension.findCLI(s.rex) else {
             return failSelfModify("Rex's command-line tool wasn't found; set extensions.raymarch.self_modify_rex")
         }
-        let context = s.context + "\nRaymarch's source: \(dir). The user's config file: \(ConfigLocation.url.path)."
+        let context = s.context + "\nSpotter's source: \(dir). The user's config file: \(ConfigLocation.url.path)."
         let waking = SelfModifyWatch.shared.starting(task, app: Self.program(s), dir: dir, home: false)
         host.root("")
         Task { [weak self] in
@@ -251,7 +251,7 @@ final class RaymarchExtension: LauncherExtension {
             let points = (host.iconPoints)()
             var note: [PanelItem] = []
             if let style = iconInstalling {
-                note = [PanelItem(title: "Building Raymarch with \(style)", iconPath: nil, kind: ItemKind(label: "Install", standalone: true),
+                note = [PanelItem(title: "Building Spotter with \(style)", iconPath: nil, kind: ItemKind(label: "Install", standalone: true),
                                   keepsOpen: true, working: true) {}]
             } else if let e = iconError {
                 note = [PanelItem(title: e, iconPath: nil, symbol: "xmark.octagon", kind: ItemKind(label: "Open Log", standalone: true)) {
@@ -311,7 +311,7 @@ final class RaymarchExtension: LauncherExtension {
                 MainActor.assumeIsolated {
                     self.iconInstalling = nil
                     // A good install restarts Raymarch, so only a failure gets here with something to tell.
-                    if failed { self.iconError = "The build failed; the installed Raymarch did not change" }
+                    if failed { self.iconError = "The build failed; the installed Spotter did not change" }
                     self.host.refresh("pick-icon")
                 }
             }
@@ -350,7 +350,7 @@ final class RaymarchExtension: LauncherExtension {
         return PanelDetail(id: "icon \(key) \(current)", preview: .image(url), information: [
             ("Style", icon.style.rawValue, nil),
             ("Current", current ? "yes" : "no", nil),
-            ("Enter", installTarget != nil ? "builds and restarts Raymarch" : "sets icon.style", nil),
+            ("Enter", installTarget != nil ? "builds and restarts Spotter" : "sets icon.style", nil),
         ])
     }
 

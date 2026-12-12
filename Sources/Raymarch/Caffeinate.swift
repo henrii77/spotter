@@ -18,7 +18,7 @@ enum Caffeinate {
         var id: IOPMAssertionID = 0
         let result = IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
                                                  IOPMAssertionLevel(kIOPMAssertionLevelOn),
-                                                 "Raymarch: macos:caffeinate" as CFString, &id)
+                                                 "Spotter: macos:caffeinate" as CFString, &id)
         guard result == kIOReturnSuccess else {
             NSLog("raymarch: caffeinate failed: \(result)")
             return

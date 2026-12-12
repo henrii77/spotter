@@ -15,7 +15,7 @@ extension AppDelegate {
             if next.hasSuffix(".app") { return uninstaller.reviewMode(forAppAt: next) }
         }
         if CommandLine.arguments.contains("--prompt") {
-            return PanelPrompt(host: extensionHost).stepMode("Unlock the vault", "Raymarch keeps the vault's key in your keychain. This is asked once.",
+            return PanelPrompt(host: extensionHost).stepMode("Unlock the vault", "Spotter keeps the vault's key in your keychain. This is asked once.",
                                                              [.secret("Master password")], "Unlock")
         }
         if CommandLine.arguments.contains("--prompt-file") {
@@ -48,7 +48,7 @@ extension AppDelegate {
                 Caffeinate.toggle()
                 if panel.isVisible { panel.updateResults() }
             },
-            Command(id: "raymarch:dredge", title: "raymarch:dredge", keepsOpen: true, defaultSymbol: "tray.and.arrow.up") { [unowned self] in
+            Command(id: "raymarch:dredge", title: "spotter:dredge", keepsOpen: true, defaultSymbol: "tray.and.arrow.up") { [unowned self] in
                 extensionHost.present(dredgeMode, "")
             },
             Command(id: "macos:procs", title: "macos:procs", keepsOpen: true) { [unowned self] in

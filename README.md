@@ -1,19 +1,19 @@
-<img src="assets/icons/launcher.png" width="80" height="80" alt="Raymarch app icon">
+<img src="assets/icons/launcher.png" width="80" height="80" alt="Spotter app icon">
 
-# Raymarch
+# Spotter
 
-Raymarch is a keyboard launcher for macOS. Search apps and files, run commands and scripts, or paste from clipboard history in a single panel.
+Spotter is a keyboard launcher for macOS. Search apps and files, run commands and scripts, or paste from clipboard history in a single panel.
 
-![Raymarch launcher with sample commands](docs/screenshots/classic-launcher.png)
+![Spotter launcher with sample commands](docs/screenshots/classic-launcher.png)
 
 ## Build and run
 
 On a Mac with the Swift toolchain and Xcode Command Line Tools installed, run the following in Terminal.
 
 ```sh
-git clone https://github.com/henrii77/raymarch.git
-cd raymarch
-export RAYMARCH_WITHOUT_VAULT=1
+git clone https://github.com/henrii77/spotter.git
+cd spotter
+export SPOTTER_WITHOUT_VAULT=1
 make run
 ```
 
@@ -28,23 +28,23 @@ The default launcher shortcut is **Option–Space**. Type a name and press **Ret
 | Clipboard | `clipboard:history`, `clipboard:typewrite` | Paste an earlier copy or type the clipboard as keystrokes. |
 | macOS | `macos:procs`, `macos:ports` | Find a process by CPU use or see which process owns a port. |
 | Devices | `bluetooth:devices`, `wifi:join` | Connect a paired device or join a network. |
-| App removal | `[extensions.uninstall]` | Select an app and press `⌘X`. Review its files before removal. For a Homebrew cask, Raymarch also runs `brew uninstall --zap --force`. |
+| App removal | `[extensions.uninstall]` | Select an app and press `⌘X`. Review its files before removal. For a Homebrew cask, Spotter also runs `brew uninstall --zap --force`. |
 | Semantic search | `[extensions.semantic]`, `dictionary:reverse` | Find an app, command, or word by meaning. Both need a local embeddings server. For reverse lookup, set `reverse = true` in `[extensions.dictionary]`. |
 | Transcription | `transcribe:record`, `transcribe:history`, `transcribe:models` | Dictate on device, browse past transcripts, or check model downloads. |
 
 **Search shortcuts.** In the launcher, ⌘1 searches applications, ⌘2 searches files and folders, ⌘3 searches commands, and ⌘4 returns to all results. Switching keeps the text you have typed.
 
-**File search.** The main launcher and Search Files share a local filename index. The first crawl runs in the background and publishes results as folders finish. Later launches can query the saved index immediately while Raymarch reconciles changes. Configure the folders and exclusions under `[extensions.files]`. Raymarch indexes names, paths and filesystem metadata.
+**File search.** The main launcher and Search Files share a local filename index. The first crawl runs in the background and publishes results as folders finish. Later launches can query the saved index immediately while Spotter reconciles changes. Configure the folders and exclusions under `[extensions.files]`. Spotter indexes names, paths and filesystem metadata.
 
 ## Raycast script commands
 
-Place executable scripts directly in `~/scripts`. Raymarch reads the Raycast v1 metadata and lists each command under its `@raycast.title`. Adding, editing, renaming, or removing a script refreshes the launcher automatically. The script runs only when invoked, using its shebang and its containing directory.
+Place executable scripts directly in `~/scripts`. Spotter reads the Raycast v1 metadata and lists each command under its `@raycast.title`. Adding, editing, renaming, or removing a script refreshes the launcher automatically. The script runs only when invoked, using its shebang and its containing directory.
 
 Silent commands run in the background. Compact, fullOutput, and inline commands show their output after invocation. Scripts can take one text argument. Other input types and multi-argument scripts are skipped.
 
 ## Configuration
 
-Open `raymarch:settings` or edit `~/.config/raymarch/config.toml` (under `$XDG_CONFIG_HOME` if set). This example adds a command that speaks the text you enter.
+Search for **Spotter Settings** or edit `~/.config/raymarch/config.toml` (under `$XDG_CONFIG_HOME` if set). This example adds a command that speaks the text you enter.
 
 ```toml
 [scripts.say]
@@ -55,11 +55,11 @@ argument = "text to speak"
 
 ## Development
 
-Run these targets from the checkout with `RAYMARCH_WITHOUT_VAULT=1` exported as above.
+Run these targets from the checkout with `SPOTTER_WITHOUT_VAULT=1` exported as above.
 
 | Command | Use |
 | --- | --- |
 | `make check` | Validate the config and print its path. |
 | `make test` | Run the test suite. |
 | `make bench` | Measure launcher performance on your Mac. |
-| `make app` | Build the macOS app bundle at `.build/Raymarch.app`. |
+| `make app` | Build the macOS app bundle at `.build/Spotter.app`. |

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds Raymarch.app from the release binary.
+# Builds Spotter.app from the release binary.
 #   scripts/bundle.sh [OUT_DIR]     (default: .build)
 # Signs with $SIGN_IDENTITY ("-" is ad hoc, "self" is the self-signed certificate), else the first
 # code-signing identity in the keychain, else the self-signed certificate.
@@ -11,17 +11,17 @@ set -eu
 cd "$(dirname "$0")/.."
 
 OUT=${1:-.build}
-APP="$OUT/Raymarch.app"
+APP="$OUT/Spotter.app"
 BUNDLE_ID=${BUNDLE_ID:-dev.raymarch.Raymarch}
 
 # The password manager is a submodule; fetch it if this checkout has none.
-[ "${RAYMARCH_WITHOUT_VAULT:-0}" = 1 ] || [ -f Vault/Package.swift ] || git submodule update --init Vault
-swift build -c release --product raymarch
-BIN="$(swift build -c release --show-bin-path)/raymarch"
+[ "${SPOTTER_WITHOUT_VAULT:-${RAYMARCH_WITHOUT_VAULT:-0}}" = 1 ] || [ -f Vault/Package.swift ] || git submodule update --init Vault
+swift build -c release --product spotter
+BIN="$(swift build -c release --show-bin-path)/spotter"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN" "$APP/Contents/MacOS/raymarch"
+cp "$BIN" "$APP/Contents/MacOS/spotter"
 cp assets/Unicode-LICENSE.txt "$APP/Contents/Resources/"
 
 # Draw the icon described by [icon] in the user's config.
@@ -37,11 +37,11 @@ cat > "$APP/Contents/Info.plist" <<EOF
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Raymarch</string>
-  <key>CFBundleDisplayName</key><string>Raymarch</string>
+  <key>CFBundleName</key><string>Spotter</string>
+  <key>CFBundleDisplayName</key><string>Spotter</string>
   <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
-  <key>CFBundleExecutable</key><string>raymarch</string>
+  <key>CFBundleExecutable</key><string>spotter</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.1.$BUILD</string>
   <key>CFBundleVersion</key><string>$BUILD</string>
@@ -49,12 +49,12 @@ cat > "$APP/Contents/Info.plist" <<EOF
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSUIElement</key><true/>
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
-  <key>NSAppleEventsUsageDescription</key><string>Raymarch controls Spotify playback for the Spotify commands and reads the Finder selection for Taildrop, and has Finder empty the Trash for macos:empty_trash.</string>
-  <key>NSBluetoothAlwaysUsageDescription</key><string>Raymarch uses Bluetooth to list paired devices and connect or disconnect them.</string>
+  <key>NSAppleEventsUsageDescription</key><string>Spotter controls Spotify playback for the Spotify commands and reads the Finder selection for Taildrop, and has Finder empty the Trash for macos:empty_trash.</string>
+  <key>NSBluetoothAlwaysUsageDescription</key><string>Spotter uses Bluetooth to list paired devices and connect or disconnect them.</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSLocationUsageDescription</key><string>Raymarch needs your location only because macOS gives Wi-Fi network names to apps with it, for the wifi commands.</string>
-  <key>NSLocationWhenInUseUsageDescription</key><string>Raymarch needs your location only because macOS gives Wi-Fi network names to apps with it, for the wifi commands.</string>
-  <key>NSMicrophoneUsageDescription</key><string>Raymarch records the microphone for the transcribe commands.</string>
+  <key>NSLocationUsageDescription</key><string>Spotter needs your location only because macOS gives Wi-Fi network names to apps with it, for the wifi commands.</string>
+  <key>NSLocationWhenInUseUsageDescription</key><string>Spotter needs your location only because macOS gives Wi-Fi network names to apps with it, for the wifi commands.</string>
+  <key>NSMicrophoneUsageDescription</key><string>Spotter records the microphone for the transcribe commands.</string>
 </dict>
 </plist>
 EOF

@@ -136,11 +136,11 @@ final class ScriptCommands {
 
     private static func notify(_ title: String, output: String) async throws {
         guard Bundle.main.bundlePath.hasSuffix(".app"), Bundle.main.bundleIdentifier != nil else {
-            throw ConfigError("Notifications need the installed Raymarch app")
+            throw ConfigError("Notifications need the installed Spotter app")
         }
         let center = UNUserNotificationCenter.current()
         guard try await center.requestAuthorization(options: [.alert, .provisional]) else {
-            throw ConfigError("Allow Raymarch notifications in System Settings")
+            throw ConfigError("Allow Spotter notifications in System Settings")
         }
         let content = UNMutableNotificationContent()
         content.title = title

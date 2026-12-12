@@ -178,7 +178,7 @@ final class PasswordsExtension: LauncherExtension {
     private func ready(_ then: @escaping () -> Void) {
         if unlockSaved() { then(); return }
         if Vault.header(at: directory) == nil { setUp(); return }
-        askUnlock("Raymarch keeps the vault's key in your keychain. This is asked once.", then)
+        askUnlock("Spotter keeps the vault's key in your keychain. This is asked once.", then)
     }
 
     /// Opens the vault with the key in the keychain; false when the key is not there.
@@ -686,7 +686,7 @@ final class PasswordsExtension: LauncherExtension {
                       NSPasteboard.general.setString("chrome://extensions", forType: .string)
                   },
                   Row(title: "2. Click Load unpacked and choose the chrome-extension folder that Finder shows", symbol: "2.circle", label: "Show folder", action: reveal),
-                  Row(title: "Raymarch answers the extension in \(browsers.joined(separator: ", "))", symbol: "checkmark.circle")])
+                  Row(title: "Spotter answers the extension in \(browsers.joined(separator: ", "))", symbol: "checkmark.circle")])
         } catch {
             show([Row(title: "\(error)", symbol: "xmark.octagon")])
         }

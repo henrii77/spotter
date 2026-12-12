@@ -73,7 +73,7 @@ final class MenuBarExtension: LauncherExtension {
         guard let target, !target.isTerminated else { message = "No app is in front"; return }
         let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
         guard AXIsProcessTrustedWithOptions(options) else {
-            message = "Give Raymarch Accessibility permission to read menus"
+            message = "Give Spotter Accessibility permission to read menus"
             return
         }
         let pid = target.processIdentifier, apple = appleMenu, disabled = listDisabled

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Reinstalls Raymarch.app whenever the sources change, so the installed app tracks your working tree.
+# Reinstalls Spotter.app whenever the sources change, so the installed app tracks your working tree.
 #   scripts/watch.sh               polls every 2s (uses fswatch instead if installed)
 set -u
 cd "$(dirname "$0")/.."

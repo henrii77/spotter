@@ -61,7 +61,13 @@ extension LauncherExtension {
 
     /// Its commands with their ids qualified; the qualified id is also the name shown, e.g. "spotify:play_pause".
     var qualifiedCommands: [Command] {
-        commands.map { var c = $0; c.id = "\(c.scope ?? Self.id):\(c.id)"; c.title = c.id; return c }
+        commands.map { command in
+            var c = command
+            let scope = c.scope ?? Self.id
+            c.id = "\(scope):\(command.id)"
+            c.title = scope == "raymarch" ? "spotter:" + command.id : c.id
+            return c
+        }
     }
     func apply(_ settings: ExtensionSettings) throws {}
     var commands: [Command] { [] }
