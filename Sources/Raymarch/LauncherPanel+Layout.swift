@@ -86,7 +86,7 @@ extension LauncherPanel {
             addGlass(to: root, a)
         } else if a.background.a < 1 {
             let backdrop = NSVisualEffectView()
-            backdrop.material = .underWindowBackground
+            backdrop.material = .popover
             backdrop.blendingMode = .behindWindow
             backdrop.state = .active
             let bg = a.background
@@ -98,7 +98,8 @@ extension LauncherPanel {
             let tint = NSView(frame: root.bounds)
             tint.autoresizingMask = [.width, .height]
             tint.wantsLayer = true
-            tint.layer?.backgroundColor = NSColor(bg).cgColor
+            // The material already darkens the wallpaper beneath the configured tint.
+            tint.layer?.backgroundColor = NSColor(bg).withAlphaComponent(bg.a * 0.65).cgColor
             root.addSubview(tint)
         }
 
@@ -198,7 +199,7 @@ extension LauncherPanel {
         rim.frame = root.bounds
         root.addSubview(rim)
         contentView = root
-        if launcherShadow.parent != nil { launcherShadow.fit(self) }
+        invalidateShadow()
         refresh()
     }
 
