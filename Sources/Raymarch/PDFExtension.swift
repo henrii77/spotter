@@ -87,9 +87,11 @@ final class PDFExtension: LauncherExtension {
             let shown = PDFs.search(docs, q)
             return PanelResults(count: shown.count) { [unowned self] i in
                 let doc = shown[i]
-                return PanelItem(title: doc.name, iconPath: doc.path,
+                var row = PanelItem(title: doc.name, iconPath: doc.path,
                                  kind: ItemKind(label: FileSearch.folder(of: doc.path, home: home), standalone: true),
                                  restoresFocus: false) { [unowned self] in _ = open(doc.path) }
+                row.addFileCopyActions(for: URL(fileURLWithPath: doc.path, isDirectory: false))
+                return row
             }
         } onClose: { [unowned self] in
             host.root("")

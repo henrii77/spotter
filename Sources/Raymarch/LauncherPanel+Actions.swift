@@ -208,6 +208,12 @@ extension LauncherPanel {
                 [unowned self] in copySelected()
             })
         }
+        for action in item.additionalCopyActions {
+            entries.append(MenuEntry(title: action.title, keys: [], inFooter: false) { [unowned self] in
+                dismiss()
+                action.run()
+            })
+        }
         if let uninstall = item.uninstall {
             entries.append(MenuEntry(title: "Uninstall", keys: config.keybinds.uninstall.first?.symbols ?? [], inFooter: false) {
                 [unowned self] in

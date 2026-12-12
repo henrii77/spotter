@@ -84,11 +84,35 @@ struct PanelItem {
     var setAlias: (() -> Void)? = nil
     /// What the copy keybind (⌘C) does, and its name in the footer: copies what Enter pastes, with no paste.
     var copy: (title: String, run: () -> Void)? = nil
+    var additionalCopyActions: [(title: String, run: () -> Void)] = []
     /// The name of the main action in the Actions menu.
     var launchTitle = "Open"
     /// What the force_quit keybind and the Force Kill menu action do for a process.
     var forceKill: (() -> Void)? = nil
     let action: () -> Void
+}
+
+extension PanelItem {
+    @MainActor
+    mutating func addFileCopyActions(for url: URL, pasteboard: @escaping () -> NSPasteboard = { .general }) {
+        func copyText(_ text: String) {
+            let board = pasteboard()
+            board.clearContents()
+            board.setString(text, forType: .string)
+        }
+        let path = (title: "Copy Path", run: { copyText(url.path) })
+        if url.hasDirectoryPath {
+            copy = path
+        } else {
+            copy = ("Copy File", {
+                let board = pasteboard()
+                board.clearContents()
+                board.writeObjects([url as NSURL])
+            })
+            additionalCopyActions.append(path)
+        }
+        additionalCopyActions.append(("Copy File URL", { copyText(url.absoluteString) }))
+    }
 }
 
 /// What the pane beside the list shows for the selected item, in modes that have one.

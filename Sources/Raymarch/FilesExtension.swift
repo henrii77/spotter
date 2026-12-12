@@ -151,14 +151,16 @@ final class FilesExtension: LauncherExtension {
     }
 
     private func item(_ hit: FileSearch.Hit) -> PanelItem {
-        let url = URL(fileURLWithPath: hit.path)
-        return PanelItem(title: hit.name, iconPath: nil, image: icon(hit.path, folder: hit.isDirectory),
+        let url = URL(fileURLWithPath: hit.path, isDirectory: hit.isDirectory)
+        var row = PanelItem(title: hit.name, iconPath: nil, image: icon(hit.path, folder: hit.isDirectory),
                         kind: ItemKind(label: FileSearch.folder(of: hit.path, home: home), standalone: true),
                         restoresFocus: false, openInApp: ("Reveal in Finder", {
                             NSWorkspace.shared.activateFileViewerSelecting([url])
                         })) { [opener] in
             if !opener(hit.path) { NSWorkspace.shared.open(url) }
         }
+        row.addFileCopyActions(for: url)
+        return row
     }
 
     private func icon(_ path: String, folder: Bool) -> NSImage {
