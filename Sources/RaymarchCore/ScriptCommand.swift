@@ -15,6 +15,7 @@ public struct ScriptCommand: Equatable, Sendable {
     public let cwd: String?
     public let timeout: TimeInterval
     public let confirm: Bool
+    public internal(set) var executablePath: String? = nil
 
     /// Quotes the expansion as one shell word. The query itself stays out of the shell source.
     var shellCommand: String { run.replacingOccurrences(of: "{query}", with: "\"${RAYMARCH_QUERY}\"") }

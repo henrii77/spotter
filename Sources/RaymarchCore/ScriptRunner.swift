@@ -23,6 +23,7 @@ public enum ScriptRunner {
         process.executableURL = URL(fileURLWithPath: shell)
         var environment = inherited
         environment["RAYMARCH_QUERY"] = query
+        if let path = script.executablePath { environment["RAYMARCH_SCRIPT_PATH"] = path }
         let path = script.cwd.map { ($0 as NSString).expandingTildeInPath }
         process.currentDirectoryURL = path.map {
             $0.hasPrefix("/") ? URL(fileURLWithPath: $0, isDirectory: true) : home.appendingPathComponent($0, isDirectory: true)

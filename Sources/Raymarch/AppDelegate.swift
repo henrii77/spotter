@@ -95,6 +95,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let launchAtLogin = config.launchAtLogin
         DispatchQueue.main.async { LoginItem.sync(enabled: launchAtLogin) }
         colorPicker.apply(config.colorPicker)
+        watchScripts()
         registerHotKey()
         watchConfig()
         rescan()
@@ -149,8 +150,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Kept by name: the files extension opens PDFs through it.
     private lazy var pdf = PDFExtension(host: extensionHost)
     lazy var processMonitor = ProcessMonitor(host: extensionHost) { [unowned self] in config.macosRefresh }
+    var scriptWatcher: DirectoryWatcher?
+    var discoveredScripts: [String: ScriptCommand] = [:]
+    var availableScripts: [String: ScriptCommand] {
+        // An explicitly configured invocation of a discovered file keeps its existing ID and settings.
+        let configuredPaths = Set(config.scripts.values.compactMap { script -> String? in
+            guard script.run.hasPrefix("./") else { return nil }
+            let cwd = ((script.cwd ?? "~") as NSString).expandingTildeInPath
+            return URL(fileURLWithPath: cwd).appendingPathComponent(String(script.run.dropFirst(2))).standardizedFileURL.path
+        })
+        return discoveredScripts.filter { !configuredPaths.contains($0.value.executablePath ?? "") }
+            .merging(config.scripts) { _, configured in configured }
+    }
+
+    func watchScripts(in directory: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("scripts", isDirectory: true)) {
+        let refresh = { [weak self] in
+            guard let self else { return }
+            let scripts = ScriptCommand.discoverRaycastScripts(in: directory)
+            guard scripts != discoveredScripts else { return }
+            discoveredScripts = scripts
+            catalogStore = nil
+            if panel.isVisible { panel.updateResults() }
+        }
+        scriptWatcher = DirectoryWatcher(paths: [directory.path], onChange: refresh)
+        refresh()
+    }
+
     lazy var scriptCommands = ScriptCommands(host: extensionHost, current: { [unowned self] id in
-        config.disabledCommands.contains(ScriptCommand.prefix + id) ? nil : config.scripts[id]
+        config.disabledCommands.contains(ScriptCommand.prefix + id) ? nil : availableScripts[id]
     }, dismiss: { [unowned self] in
         if panel.isVisible { panel.dismiss() }
     }, paste: { [unowned self] in

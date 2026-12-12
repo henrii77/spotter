@@ -53,6 +53,12 @@ Press `⌥Space` to open the launcher. Type an app or command name and press `Re
 
 **Transcription install.** Run `brew install sylvanfranklin/raymarch/raymarch-transcribe`. The first model download is about 820 MB.
 
+## Raycast script commands
+
+Place executable scripts directly in `~/scripts`. Raymarch reads the Raycast v1 metadata and lists each command under its `@raycast.title`. Adding, editing, renaming, or removing a script refreshes the launcher automatically. The script runs only when invoked, using its shebang and its containing directory.
+
+Silent commands run in the background. Compact, fullOutput, and inline commands show their output after invocation. Scripts can take one text argument. Other input types and multi-argument scripts are skipped.
+
 ## Configuration
 
 Open `raymarch:settings` or edit `$XDG_CONFIG_HOME/raymarch/config.toml`. To add a command that speaks the text you enter, add:

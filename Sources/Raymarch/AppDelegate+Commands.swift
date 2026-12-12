@@ -58,7 +58,7 @@ extension AppDelegate {
                 processMonitor.open(.ports)
             },
         ]
-        let scripts = config.scripts.sorted { $0.key < $1.key }.map { scriptCommands.command($0.key, $0.value) }
+        let scripts = availableScripts.sorted { $0.key < $1.key }.map { scriptCommands.command($0.key, $0.value) }
         return (list + activeExtensions.flatMap { $0.qualifiedCommands } + scripts).filter { !config.disabledCommands.contains($0.id) }
     }
 
