@@ -227,10 +227,59 @@ extension LauncherPanel {
         refresh()
     }
 
+    private func footerControl(at event: NSEvent) -> (label: NSTextField, frame: NSRect, run: () -> Void)? {
+        let point = footer.convert(event.locationInWindow, from: nil)
+        guard !footer.isHidden, footer.bounds.contains(point), !isRecordingHotkey else { return nil }
+        func bounds(_ label: NSTextField, _ keys: KeycapsView) -> NSRect {
+            let frame = keys.isHidden ? label.frame : label.frame.union(keys.frame)
+            return frame.insetBy(dx: -config.appearance.padding / 2, dy: -3)
+        }
+        let actions = bounds(actionsLabel, actionsKeys)
+        if actions.contains(point), overlay == .actions || !results.isEmpty {
+            return (actionsLabel, actions, { [unowned self] in
+                overlay = overlay == .actions ? .none : .actions
+                menuSelected = 0
+                refresh()
+            })
+        }
+        guard overlay == .none else { return nil }
+        for hint in footerHints {
+            let frame = bounds(hint.label, hint.keys)
+            if frame.contains(point) { return (hint.label, frame, hint.run) }
+        }
+        return nil
+    }
+
+    func cancelFooterPress() {
+        pressedFooterLabel = nil
+        footerPressHighlight.isHidden = true
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let pressedFooterLabel else { return super.mouseDragged(with: event) }
+        let target = footerControl(at: event)
+        footerPressHighlight.isHidden = target?.label !== pressedFooterLabel
+        if let target, !footerPressHighlight.isHidden { footerPressHighlight.frame = target.frame }
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        guard let pressedFooterLabel else { return super.mouseUp(with: event) }
+        let target = footerControl(at: event)
+        cancelFooterPress()
+        if let target, target.label === pressedFooterLabel { target.run() }
+    }
+
     /// Clicking a row runs it.
     override func mouseDown(with event: NSEvent) {
         guard let root = contentView else { return super.mouseDown(with: event) }
         let point = root.convert(event.locationInWindow, from: nil)
+        if let target = footerControl(at: event) {
+            pressedFooterLabel = target.label
+            footerPressHighlight.frame = target.frame
+            footerPressHighlight.isHidden = false
+            footer.displayIfNeeded()
+            return
+        }
         if overlay == .actions {
             let inMenu = actionsMenuView.convert(event.locationInWindow, from: nil)
             if let i = menuRows.indices.first(where: { !menuRows[$0].isHidden && menuRows[$0].frame.contains(inMenu) }) {
@@ -251,17 +300,6 @@ extension LauncherPanel {
                 back()
                 return
             }
-            if let hint = footerHints.first(where: { $0.label.frame.union($0.keys.frame).contains(p) }) {
-                hint.run()
-                return
-            }
-        }
-        if footer.frame.contains(point), actionsLabel.frame.union(actionsKeys.frame).contains(footer.convert(event.locationInWindow, from: nil)) {
-            guard !results.isEmpty else { return }
-            overlay = .actions
-            menuSelected = 0
-            refresh()
-            return
         }
         let index = mode.gridCellSize != nil
             ? gridView.cell(at: gridView.convert(event.locationInWindow, from: nil))

@@ -238,6 +238,11 @@ extension LauncherPanel {
     private func buildFooter(in root: NSView, font: NSFont) {
         let a = config.appearance
         footer.subviews.forEach { $0.removeFromSuperview() }
+        cancelFooterPress()
+        footerPressHighlight.wantsLayer = true
+        footerPressHighlight.layer?.cornerRadius = min(5, a.cornerRadius)
+        footerPressHighlight.layer?.backgroundColor = NSColor(a.foreground).withAlphaComponent(0.17).cgColor
+        footer.addSubview(footerPressHighlight)
         footerHints = []
         hintViews = [:]
         footerState = nil

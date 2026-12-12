@@ -7,6 +7,7 @@ extension LauncherPanel {
     /// Shows the panel in `mode`, starting with `query` typed (and selected, so typing replaces it).
     /// `selectQuery` false leaves the caret after a prefilled query instead, e.g. "brew install ".
     func present(_ mode: PanelMode, query: String = "", selectQuery: Bool = true) {
+        cancelFooterPress()
         if isVisible { self.mode.onLeave?() }
         self.mode = mode
         chooseInput()
@@ -80,6 +81,7 @@ extension LauncherPanel {
     /// Closes the panel. `restoreFocus` hands keyboard focus back to the app that was in front, so typing
     /// (or dictation) continues there; pass false when focus is deliberately moving elsewhere.
     func dismiss(restoreFocus: Bool = true) {
+        cancelFooterPress()
         let wasVisible = isVisible
         if wasVisible && mode.name == "apps" { keptQuery = query }
         if wasVisible { mode.onLeave?(); onVisibilityChange(false); watchApps(false) }
@@ -119,6 +121,7 @@ extension LauncherPanel {
 
     // Another window took key (a click elsewhere, a window manager switch): focus is already moving.
     func windowDidResignKey(_ notification: Notification) {
+        cancelFooterPress()
         if config.closeOnFocusLoss, !mode.staysOpen { dismiss(restoreFocus: false) }
     }
 
