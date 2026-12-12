@@ -131,7 +131,7 @@ extension Config {
     /// The app icon, a picture (assets/icons) put into the bundle when it is built.
     public struct Icon: Equatable {
         public enum Style: String, CaseIterable {
-            case eyeLight = "eye_light", eyeGreen = "eye_green", eyeDark = "eye_dark"
+            case launcher, eyeLight = "eye_light", eyeGreen = "eye_green", eyeDark = "eye_dark"
         }
         public var style: Style
     }

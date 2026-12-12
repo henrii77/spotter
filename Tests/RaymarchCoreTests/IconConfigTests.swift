@@ -3,7 +3,7 @@ import Testing
 
 @Suite struct IconConfigTests {
     @Test func defaultStyle() throws {
-        #expect(Config.standard.icon.style == .eyeGreen)
+        #expect(Config.standard.icon.style == .launcher)
     }
 
     @Test func parsesStyle() throws {
@@ -12,7 +12,7 @@ import Testing
     }
 
     @Test func ignoresRemovedKeys() throws {
-        #expect(try Config.parse("[icon]\nshape = \"circle\"\nbackground = \"#102030\"").icon.style == .eyeGreen)
+        #expect(try Config.parse("[icon]\nshape = \"circle\"\nbackground = \"#102030\"").icon.style == .launcher)
     }
 
     @Test func rejectsRemovedStyle() {

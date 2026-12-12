@@ -177,7 +177,7 @@ extension Config {
     # Preview it with: raymarch --icon icon.png (or --icon-sheet sheet.png for every style).
     # raymarch:pick_icon shows every style, sets style, then builds and installs from the source if it is there.
     [icon]
-    style = "eye_green"  # eye_light, eye_green or eye_dark
+    style = "launcher"  # launcher, eye_light, eye_green or eye_dark
 
     # Apps (by name) and commands (by id) hidden from the root search, and from semantic search. Their
     # hotkeys still work. keybinds.bury (cmd+b) adds one; raymarch:dredge lists them, and Enter there
