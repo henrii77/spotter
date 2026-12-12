@@ -156,6 +156,7 @@ final class LauncherPanel: NSPanel, NSTextFieldDelegate, NSWindowDelegate {
     var menuFieldHeight: CGFloat = 0
     /// Second line of the recorder popup: the prompt, or why the last keys were refused.
     var recordingHint = "Press a shortcut"
+    let launcherShadow = LauncherShadow()
     let footer = FlippedView()
     let footerPressHighlight = NSView()
     var pressedFooterLabel: NSTextField?
@@ -193,7 +194,7 @@ final class LauncherPanel: NSPanel, NSTextFieldDelegate, NSWindowDelegate {
         hidesOnDeactivate = false
         isOpaque = false
         backgroundColor = .clear
-        hasShadow = true
+        hasShadow = false
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         delegate = self
         field.delegate = self

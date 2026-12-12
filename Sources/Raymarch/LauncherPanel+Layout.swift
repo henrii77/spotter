@@ -82,8 +82,6 @@ extension LauncherPanel {
         root.layer?.backgroundColor = NSColor(a.background).cgColor
         root.layer?.cornerRadius = a.cornerRadius
         root.layer?.masksToBounds = true
-        root.layer?.borderWidth = a.borderWidth
-        root.layer?.borderColor = NSColor(a.border).cgColor
         if a.glass {
             addGlass(to: root, a)
         } else if a.background.a < 1 {
@@ -196,7 +194,11 @@ extension LauncherPanel {
         gridView.isHidden = true
         root.addSubview(gridView)
         buildMenu(in: root, font: font)
+        let rim = PanelRim(color: NSColor(a.border), width: a.borderWidth, radius: a.cornerRadius)
+        rim.frame = root.bounds
+        root.addSubview(rim)
         contentView = root
+        if launcherShadow.parent != nil { launcherShadow.fit(self) }
         refresh()
     }
 
