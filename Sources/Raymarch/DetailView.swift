@@ -60,7 +60,7 @@ final class DetailView: FlippedView {
         while rows.count < info.count {
             let stripe = NSView()
             stripe.wantsLayer = true
-            stripe.layer?.backgroundColor = NSColor(a.selection).withAlphaComponent(0.45).cgColor
+            stripe.layer?.backgroundColor = NSColor(a.selection).withAlphaComponent(min(0.08, a.selection.a * 0.55)).cgColor
             stripe.layer?.cornerRadius = min(6, a.cornerRadius)
             let label = NSTextField(labelWithString: ""), value = NSTextField(labelWithString: "")
             label.font = text.font
