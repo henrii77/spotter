@@ -203,15 +203,22 @@ extension LauncherPanel {
                 alias()
             })
         }
-        if let copy = item.copy {
+        if let copy = item.copy, item.copyPath == nil || item.openWithURL != nil {
             entries.append(MenuEntry(title: copy.title, keys: config.keybinds.copy.first?.symbols ?? []) {
                 [unowned self] in copySelected()
             })
         }
-        for action in item.additionalCopyActions {
-            entries.append(MenuEntry(title: action.title, keys: [], inFooter: false) { [unowned self] in
+        if let copyPath = item.copyPath {
+            entries.append(MenuEntry(title: "Copy Path", keys: Self.copyPathKey.symbols, inFooter: item.openWithURL == nil) {
+                [unowned self] in
                 dismiss()
-                action.run()
+                copyPath()
+            })
+        }
+        if let copyURL = item.copyFileURL {
+            entries.append(MenuEntry(title: "Copy File URL", keys: [], inFooter: false) { [unowned self] in
+                dismiss()
+                copyURL()
             })
         }
         if let uninstall = item.uninstall {

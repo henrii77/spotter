@@ -85,7 +85,8 @@ struct PanelItem {
     /// What the copy keybind (⌘C) does, and its name in the footer: copies what Enter pastes, with no paste.
     var copy: (title: String, run: () -> Void)? = nil
     var openWithURL: URL? = nil
-    var additionalCopyActions: [(title: String, run: () -> Void)] = []
+    var copyPath: (() -> Void)?
+    var copyFileURL: (() -> Void)?
     /// The name of the main action in the Actions menu.
     var launchTitle = "Open"
     /// What the force_quit keybind and the Force Kill menu action do for a process.
@@ -102,6 +103,7 @@ extension PanelItem {
             board.setString(text, forType: .string)
         }
         let path = (title: "Copy Path", run: { copyText(url.path) })
+        copyPath = path.run
         if url.hasDirectoryPath {
             copy = path
         } else {
@@ -111,9 +113,8 @@ extension PanelItem {
                 board.clearContents()
                 board.writeObjects([url as NSURL])
             })
-            additionalCopyActions.append(path)
         }
-        additionalCopyActions.append(("Copy File URL", { copyText(url.absoluteString) }))
+        copyFileURL = { copyText(url.absoluteString) }
     }
 }
 

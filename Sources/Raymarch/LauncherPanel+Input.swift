@@ -2,12 +2,22 @@ import AppKit
 import RaymarchCore
 
 extension LauncherPanel {
+    static let copyPathKey = KeyCombo(keyCode: KeyCombo.keyCodes["c"]!, modifiers: [.command, .control])
+
     // MARK: Input
 
     func handle(_ event: NSEvent) -> NSEvent? {
         guard isKeyWindow else { return event }
         let combo = KeyCombo(keyCode: event.keyCode, modifiers: Modifiers(event.modifierFlags))
         let k = config.keybinds
+        if !isRecordingHotkey, combo == Self.copyPathKey, selected < results.count,
+           let copyPath = results[selected].copyPath {
+            if !event.isARepeat {
+                dismiss()
+                copyPath()
+            }
+            return nil
+        }
         if !isRecordingHotkey, combo == Self.openWithKey, selected < results.count,
            let file = results[selected].openWithURL {
             if !event.isARepeat { chooseApplication(for: file) }
