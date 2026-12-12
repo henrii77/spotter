@@ -8,6 +8,11 @@ extension LauncherPanel {
         guard isKeyWindow else { return event }
         let combo = KeyCombo(keyCode: event.keyCode, modifiers: Modifiers(event.modifierFlags))
         let k = config.keybinds
+        if !isRecordingHotkey, combo == Self.openWithKey, selected < results.count,
+           let file = results[selected].openWithURL {
+            if !event.isARepeat { chooseApplication(for: file) }
+            return nil
+        }
         switch overlay {
         case .actions:
             let entries = shownEntries

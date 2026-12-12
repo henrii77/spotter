@@ -159,7 +159,7 @@ final class FilesExtension: LauncherExtension {
                         })) { [opener] in
             if !opener(hit.path) { NSWorkspace.shared.open(url) }
         }
-        row.addFileCopyActions(for: url)
+        row.addFileActions(for: url)
         return row
     }
 

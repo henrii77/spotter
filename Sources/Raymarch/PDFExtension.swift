@@ -90,7 +90,7 @@ final class PDFExtension: LauncherExtension {
                 var row = PanelItem(title: doc.name, iconPath: doc.path,
                                  kind: ItemKind(label: FileSearch.folder(of: doc.path, home: home), standalone: true),
                                  restoresFocus: false) { [unowned self] in _ = open(doc.path) }
-                row.addFileCopyActions(for: URL(fileURLWithPath: doc.path, isDirectory: false))
+                row.addFileActions(for: URL(fileURLWithPath: doc.path, isDirectory: false))
                 return row
             }
         } onClose: { [unowned self] in

@@ -33,7 +33,7 @@ Press `⌥Space` to open the launcher. Type an app or command name and press `Re
 
 | Extension | Commands or settings | Use |
 | --- | --- | --- |
-| Files | `files:search_files` (Search Files) | Search the persistent local filename index for files and folders under `[extensions.files].paths`. Return opens a result. In Actions (⌘K), choose Reveal in Finder, Copy Path, or Copy File URL. For files, Copy File (⌘C) puts a file reference on the clipboard for pasting in Finder. For folders, ⌘C copies the path. |
+| Files | `files:search_files` (Search Files) | Search the persistent local filename index for files and folders under `[extensions.files].paths`. Return opens a result. Press ⌘O on a file to choose an application for this opening. In Actions (⌘K), choose Reveal in Finder, Copy Path, or Copy File URL. For files, Copy File (⌘C) puts a file reference on the clipboard for pasting in Finder. For folders, ⌘C copies the path. |
 | Symbols | `symbols:emoji`, `symbols:unicode` | Find a character by name or code point. Press `Return` to paste or `⌘C` to copy. |
 | Clipboard | `clipboard:history`, `clipboard:typewrite` | Paste an earlier copy or type the clipboard as keystrokes. |
 | macOS | `macos:procs`, `macos:ports` | Find a process by CPU use or see which process owns a port. |

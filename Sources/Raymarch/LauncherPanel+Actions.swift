@@ -231,6 +231,11 @@ extension LauncherPanel {
                 [unowned self] in disableSelected()
             })
         }
+        if let file = item.openWithURL {
+            entries.append(MenuEntry(title: "Open With…", keys: Self.openWithKey.symbols, inFooter: false) {
+                [unowned self] in chooseApplication(for: file)
+            })
+        }
         if let open = item.openInApp {
             entries.append(MenuEntry(title: open.title, keys: config.keybinds.openInApp.first?.symbols ?? [], inFooter: false) {
                 [unowned self] in
