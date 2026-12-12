@@ -19,7 +19,7 @@ extension LauncherPanel {
         footer.frame = NSRect(x: 0, y: height - fh, width: a.width, height: fh)
         footerLine.frame = NSRect(x: 0, y: 0, width: a.width, height: 1)
         let keys = actionsKeys.intrinsicContentSize
-        actionsKeys.frame = NSRect(x: a.width - pad * 2 - ceil(keys.width), y: ((fh - keys.height) / 2).rounded(),
+        actionsKeys.frame = NSRect(x: a.width - pad * 2.5 - ceil(keys.width), y: ((fh - keys.height) / 2).rounded(),
                                    width: ceil(keys.width), height: ceil(keys.height))
         let label = actionsLabel.intrinsicContentSize
         actionsLabel.frame = NSRect(x: actionsKeys.frame.minX - pad - ceil(label.width), y: ((fh - label.height) / 2).rounded(),
@@ -116,35 +116,45 @@ extension LauncherPanel {
         actionsMenuView.isHidden = entries.isEmpty
         guard !entries.isEmpty else { return }
         menuSelected = min(menuSelected, entries.count - 1)
-        let rowH = a.rowHeight, width = min(320, a.width - pad * 2)
+        let rowH = a.rowHeight + pad / 2, inset = pad * 1.5
+        let width = min(max(320, a.width * 0.45), a.width - pad * 2)
+        menuHeading.stringValue = recording || selected >= results.count ? "" : results[selected].title
+        menuHeading.isHidden = menuHeading.stringValue.isEmpty
+        let titleHeight = menuHeading.isHidden ? 0 : ceil(menuHeading.intrinsicContentSize.height)
+        let headingH = menuHeading.isHidden ? 0 : titleHeight + inset
+        menuHeading.frame = NSRect(x: inset + pad, y: inset, width: width - 2 * (inset + pad), height: titleHeight)
         // The search field is under the rows, so it stays in its place while the list changes.
-        let rowsH = CGFloat(min(entries.count, menuRows.count)) * rowH + pad
-        let searchH = searching ? max(rowH, menuFieldHeight + pad) : 0
+        let searchH = searching ? max(rowH, menuFieldHeight + pad * 2) : 0
+        let room = height - footerHeight - searchH - headingH - pad * 4
+        let count = min(entries.count, menuRows.count, max(1, Int(room / rowH)))
+        menuFirst = max(0, menuSelected - count + 1)
+        let rowsH = CGFloat(count) * rowH + headingH + pad * 2
         let menuH = rowsH + searchH
         menuField.isHidden = !searching
         menuFieldLine.isHidden = !searching
         if searching {
             menuFieldLine.frame = NSRect(x: 0, y: rowsH, width: width, height: 1)
-            menuField.frame = NSRect(x: pad * 1.5 - 2, y: rowsH + ((searchH - menuFieldHeight) / 2).rounded(),
-                                     width: width - pad * 3 + 4, height: menuFieldHeight)
+            menuField.frame = NSRect(x: inset + pad - 2, y: rowsH + ((searchH - menuFieldHeight) / 2).rounded(),
+                                     width: width - 2 * (inset + pad) + 4, height: menuFieldHeight)
         }
         let x = a.actionsMenu == "right" ? a.width - pad - width : pad
-        actionsMenuView.frame = NSRect(x: x, y: height - footerHeight - pad / 2 - menuH, width: width, height: menuH)
+        actionsMenuView.frame = NSRect(x: x, y: height - footerHeight - pad - menuH, width: width, height: menuH)
         for (i, row) in menuRows.enumerated() {
-            row.isHidden = i >= entries.count
-            guard i < entries.count else { continue }
-            row.frame = NSRect(x: pad / 2, y: pad / 2 + CGFloat(i) * rowH, width: width - pad, height: rowH)
-            row.label.stringValue = entries[i].title
+            row.isHidden = i >= count
+            guard i < count else { continue }
+            let index = menuFirst + i
+            row.frame = NSRect(x: pad, y: pad + headingH + CGFloat(i) * rowH, width: width - pad * 2, height: rowH)
+            row.label.stringValue = entries[index].title
             row.label.textColor = NSColor(recording && i == 1 ? a.accent : noMatch ? a.dimmed : a.foreground)
-            row.shortcut.keys = entries[i].keys
-            row.shortcut.isHidden = entries[i].keys.isEmpty
+            row.shortcut.keys = entries[index].keys
+            row.shortcut.isHidden = entries[index].keys.isEmpty
             let keys = row.shortcut.intrinsicContentSize
-            row.shortcut.frame = NSRect(x: row.frame.width - pad - ceil(keys.width), y: ((rowH - keys.height) / 2).rounded(),
+            row.shortcut.frame = NSRect(x: row.frame.width - inset - ceil(keys.width), y: ((rowH - keys.height) / 2).rounded(),
                                         width: ceil(keys.width), height: ceil(keys.height))
             let lh = ceil(row.label.intrinsicContentSize.height)
-            row.label.frame = NSRect(x: pad, y: ((rowH - lh) / 2).rounded(),
-                                     width: max(0, row.shortcut.frame.minX - pad * 2), height: lh)
-            row.layer?.backgroundColor = !recording && !noMatch && i == menuSelected ? NSColor(a.selection).cgColor : NSColor.clear.cgColor
+            row.label.frame = NSRect(x: inset, y: ((rowH - lh) / 2).rounded(),
+                                     width: max(0, row.shortcut.frame.minX - inset - pad), height: lh)
+            row.layer?.backgroundColor = !recording && !noMatch && index == menuSelected ? NSColor(a.selection).cgColor : NSColor.clear.cgColor
         }
     }
 
@@ -161,7 +171,6 @@ extension LauncherPanel {
         let item = results[selected]
         var entries = [MenuEntry(title: item.launchTitle, keys: config.keybinds.launch.first?.symbols ?? [], inFooter: false) {
             [unowned self] in
-            overlay = .none
             launchSelected()
         }]
         if let forceKill = item.forceKill {
@@ -246,8 +255,8 @@ extension LauncherPanel {
         if let open = item.openInApp {
             entries.append(MenuEntry(title: open.title, keys: config.keybinds.openInApp.first?.symbols ?? [], inFooter: false) {
                 [unowned self] in
-                overlay = .none
-                dismiss(restoreFocus: false)
+                if item.requiresPasteAccess, !PermissionSession.shared.accessibility() { return }
+                if !item.openInAppKeepsOpen { dismiss(restoreFocus: false) }
                 open.run()
             })
         }
@@ -267,8 +276,9 @@ extension LauncherPanel {
 
     /// Copies what the selected item pastes and closes the panel; nothing is pasted.
     func copySelected() {
-        overlay = .none
         guard selected < results.count, let copy = results[selected].copy else { return }
+        if results[selected].copyKeepsOpen { copy.run(); return }
+        overlay = .none
         dismiss()
         copy.run()
     }

@@ -81,6 +81,7 @@ final class LauncherPanel: NSPanel, NSTextFieldDelegate, NSWindowDelegate {
     let placeholder = NSTextField(labelWithString: "")
     /// At the right of the search bar with appearance.eye on.
     let eye = EyeView()
+    var groupLabels: [NSTextField] = []
     let sectionLabel = NSTextField(labelWithString: "")
     var rows: [RowView] = []
     var style: RowStyle!
@@ -148,6 +149,8 @@ final class LauncherPanel: NSPanel, NSTextFieldDelegate, NSWindowDelegate {
             if overlay == .actions { focusMenu(clear: true) } else { leaveMenu() }
         }
     }
+    let menuHeading = NSTextField(labelWithString: "")
+    var menuFirst = 0
     var menuSelected = 0
     /// The search field of the actions menu (appearance.actions_search) and its text.
     let menuField = NSTextField()
@@ -156,6 +159,7 @@ final class LauncherPanel: NSPanel, NSTextFieldDelegate, NSWindowDelegate {
     var menuFieldHeight: CGFloat = 0
     /// Second line of the recorder popup: the prompt, or why the last keys were refused.
     var recordingHint = "Press a shortcut"
+    let launcherShadow = LauncherShadow()
     let footer = FlippedView()
     let footerPressHighlight = NSView()
     var pressedFooterLabel: NSTextField?

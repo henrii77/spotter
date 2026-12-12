@@ -3,6 +3,7 @@ import Foundation
 import Security
 
 /// Generic passwords and keys in the login keychain, readable without a prompt by this app only.
+@MainActor
 enum Keychain {
     private static func query(_ service: String, _ account: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
@@ -15,6 +16,8 @@ enum Keychain {
         q[kSecReturnData as String] = true
         q[kSecMatchLimit as String] = kSecMatchLimitOne
         var out: CFTypeRef?
+        let token = PermissionSession.shared.begin()
+        defer { PermissionSession.shared.finish(token) }
         guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let data = out as? Data else { return nil }
         return data
     }
@@ -25,6 +28,8 @@ enum Keychain {
 
     @discardableResult
     static func saveData(_ data: Data, service: String, account: String) -> Bool {
+        let token = PermissionSession.shared.begin()
+        defer { PermissionSession.shared.finish(token) }
         delete(service: service, account: account)
         var q = query(service, account)
         q[kSecValueData as String] = data
@@ -44,6 +49,8 @@ enum Keychain {
         q[kSecReturnData as String] = true
         q[kSecMatchLimit as String] = kSecMatchLimitOne
         var out: CFTypeRef?
+        let token = PermissionSession.shared.begin()
+        defer { PermissionSession.shared.finish(token) }
         let status = SecItemCopyMatching(q as CFDictionary, &out)
         if status == errSecSuccess, let data = out as? Data, data.count == 32 {
             return SymmetricKey(data: data)
@@ -56,6 +63,8 @@ enum Keychain {
     }
 
     static func delete(service: String, account: String) {
+        let token = PermissionSession.shared.begin()
+        defer { PermissionSession.shared.finish(token) }
         SecItemDelete(query(service, account) as CFDictionary)
     }
 }

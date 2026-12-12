@@ -65,8 +65,7 @@ extension AppDelegate {
 
     /// Sends cmd+v to whichever app had focus; the panel never activates Raymarch, so that app is still frontmost.
     func pasteIntoFrontApp() {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-        guard AXIsProcessTrustedWithOptions(options) else {
+        guard PermissionSession.shared.accessibility() else {
             NSLog("raymarch: grant Accessibility permission to paste; the entry was only copied")
             return
         }

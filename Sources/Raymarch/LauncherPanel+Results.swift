@@ -6,11 +6,12 @@ extension LauncherPanel {
     private func layoutContents(resultsHeight: CGFloat) {
         let a = config.appearance
         let typed = !query.isEmpty
-        let heading = mode.name == "apps" ? (typed ? "Search results" : "Suggestions") : (SearchScope.allCases.first { $0.modeName == mode.name }?.title ?? "Spotter")
+        let defaultHeading = mode.name == "apps" ? (typed ? "Search results" : "Suggestions") : (SearchScope.allCases.first { $0.modeName == mode.name }?.title ?? "Spotter")
+        let heading = results.groups.last { $0.start <= offset }?.title ?? defaultHeading
         if sectionLabel.stringValue != heading { sectionLabel.stringValue = heading }
         if placeholder.isHidden != typed { placeholder.isHidden = typed }
         // An expanded launcher keeps its full height so it doesn't jump while typing.
-        let height = config.search.expanded || (mode.showsDetail && mode.gridCellSize == nil) ? a.height
+        let height = overlay != .none || config.search.expanded || (mode.showsDetail && mode.gridCellSize == nil) ? a.height
             : headerHeight + resultsHeight + footerHeight
         layoutFooter(height: height)
         layoutMenu(height: height)
@@ -26,6 +27,7 @@ extension LauncherPanel {
 
     func refresh() {
         let a = config.appearance
+        groupLabels.forEach { $0.isHidden = true }
         if let grid = gridLayout {
             refreshGrid(grid)
             return
@@ -71,6 +73,31 @@ extension LauncherPanel {
         }
         if (0..<shown).contains(where: { rows[$0].content != wanted[$0] || rows[$0].frame.width != listWidth }) { place(wanted) }
         for (i, row) in rows.enumerated() where row.isHidden != (i >= shown) { row.isHidden = i >= shown }
+        var extraHeight: CGFloat = 0
+        var labelsUsed = 0
+        for i in 0..<shown {
+            let index = offset + i
+            let group = i == 0 ? results.groups.last { $0.start <= index } : results.groups.first { $0.start == index }
+            let top = headerHeight + CGFloat(i) * a.rowHeight + extraHeight
+            if let group, i > 0 || !config.search.expanded {
+                if labelsUsed == groupLabels.count {
+                    let label = NSTextField(labelWithString: "")
+                    label.font = sectionLabel.font ?? font
+                    label.textColor = NSColor(a.dimmed)
+                    contentView?.addSubview(label, positioned: .below, relativeTo: actionsMenuView)
+                    groupLabels.append(label)
+                }
+                let label = groupLabels[labelsUsed]
+                label.stringValue = group.title
+                label.frame = NSRect(x: a.padding * 2, y: top + a.padding, width: listWidth - a.padding * 2,
+                                     height: ceil(label.intrinsicContentSize.height))
+                label.isHidden = false
+                labelsUsed += 1
+                extraHeight += a.rowHeight
+            }
+            let y = headerHeight + CGFloat(i) * a.rowHeight + extraHeight
+            if rows[i].frame.minY != y { rows[i].setFrameOrigin(NSPoint(x: a.padding, y: y)) }
+        }
         let selectedRow = selected - offset
         if selectedRow >= 0 && selectedRow < shown {
             let frame = rows[selectedRow].frame
@@ -79,7 +106,7 @@ extension LauncherPanel {
         } else if !selectionView.isHidden {
             selectionView.isHidden = true
         }
-        layoutContents(resultsHeight: shown > 0 ? Double(shown) * a.rowHeight + a.padding : 0)
+        layoutContents(resultsHeight: shown > 0 ? Double(shown) * a.rowHeight + extraHeight + a.padding : 0)
         layoutDetail()
     }
 
@@ -115,7 +142,12 @@ extension LauncherPanel {
         }
     }
 
-    var visibleCount: Int { min(gridLayout?.capacity ?? rows.count, max(0, results.count - offset)) }
+    var listCapacity: Int {
+        let headings = max(0, results.groups.count - (config.search.expanded ? 1 : 0))
+        return max(1, rows.count - headings)
+    }
+
+    var visibleCount: Int { min(gridLayout?.capacity ?? listCapacity, max(0, results.count - offset)) }
 
     var gridLayout: PanelGrid? {
         guard let cellSize = mode.gridCellSize?() else { return nil }
@@ -157,7 +189,8 @@ extension LauncherPanel {
         guard mode.showsDetail, overlay == .none || overlay == .actions else { detailView.show(nil); return }
         let a = config.appearance
         let x = mode.detailOnly ? 0 : a.padding * 1.5 + listWidth
-        let frame = NSRect(x: x, y: headerHeight, width: a.width - x, height: a.height - headerHeight - footerHeight)
+        let top = mode.detailOnly ? headerHeight : searchHeight
+        let frame = NSRect(x: x, y: top, width: a.width - x, height: a.height - top - footerHeight)
         if detailView.frame != frame { detailView.frame = frame; detailView.show(nil) }
         detailView.show(selected < results.count ? results[selected].detail?() : nil)
     }

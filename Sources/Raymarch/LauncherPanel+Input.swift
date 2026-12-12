@@ -99,7 +99,8 @@ extension LauncherPanel {
             close.run()
         }
         else if k.openInApp.contains(combo), selected < results.count, let open = results[selected].openInApp {
-            dismiss(restoreFocus: false)
+            if results[selected].requiresPasteAccess, !PermissionSession.shared.accessibility() { return nil }
+            if !results[selected].openInAppKeepsOpen { dismiss(restoreFocus: false) }
             open.run()
         }
         else if mode.toggles, k.toggle.contains(combo) { if !event.isARepeat { launchSelected() } }
@@ -147,7 +148,7 @@ extension LauncherPanel {
 
     private func move(_ delta: Int) {
         let selection = PanelSelection(selected: selected, offset: offset)
-        guard let next = selection.moving(by: delta, resultCount: results.count, visibleRows: gridLayout?.capacity ?? rows.count) else { return }
+        guard let next = selection.moving(by: delta, resultCount: results.count, visibleRows: gridLayout?.capacity ?? listCapacity) else { return }
         selected = next.selected
         offset = next.offset
         refresh()
@@ -161,7 +162,7 @@ extension LauncherPanel {
             return
         }
         let selection = PanelSelection(selected: selected, offset: offset)
-        guard let next = selection.paging(direction: direction, resultCount: results.count, visibleRows: rows.count) else { return }
+        guard let next = selection.paging(direction: direction, resultCount: results.count, visibleRows: listCapacity) else { return }
         selected = next.selected
         offset = next.offset
         refresh()
@@ -202,7 +203,7 @@ extension LauncherPanel {
             return
         }
         let grid = gridLayout
-        guard results.count > (grid?.capacity ?? rows.count) else { return }
+        guard results.count > (grid?.capacity ?? listCapacity) else { return }
         let rowsMoved: Int
         if event.hasPreciseScrollingDeltas {
             scrollRemainder -= event.scrollingDeltaY
@@ -218,7 +219,7 @@ extension LauncherPanel {
             return
         }
         let selection = PanelSelection(selected: selected, offset: offset)
-        guard let next = selection.scrolling(by: rowsMoved, resultCount: results.count, visibleRows: rows.count) else {
+        guard let next = selection.scrolling(by: rowsMoved, resultCount: results.count, visibleRows: listCapacity) else {
             scrollRemainder = 0
             return
         }
@@ -284,9 +285,10 @@ extension LauncherPanel {
             let inMenu = actionsMenuView.convert(event.locationInWindow, from: nil)
             if let i = menuRows.indices.first(where: { !menuRows[$0].isHidden && menuRows[$0].frame.contains(inMenu) }) {
                 let entries = shownEntries
-                if i < entries.count { entries[i].run() }
-            } else if !menuField.isHidden, menuField.frame.insetBy(dx: -config.appearance.padding * 2, dy: -config.appearance.padding).contains(inMenu) {
-                // Beside the menu's search field: the menu stays open.
+                let index = menuFirst + i
+                if index < entries.count { entries[index].run() }
+            } else if actionsMenuView.bounds.contains(inMenu) {
+                // Keep the menu open when clicking its padding or heading.
             } else {
                 overlay = .none
                 refresh()
@@ -312,7 +314,13 @@ extension LauncherPanel {
     func launchSelected() {
         guard selected < results.count else { return }
         let item = results[selected]
-        if item.keepsOpen { item.action(); return }
+        if case .command(let id) = item.hotkeyTarget, !PermissionSession.shared.ready(for: id) { return }
+        if item.requiresPasteAccess, !PermissionSession.shared.accessibility() { return }
+        if item.keepsOpen {
+            item.action()
+            if !PermissionSession.shared.active, overlay == .actions { overlay = .none; refresh() }
+            return
+        }
         dismiss(restoreFocus: item.restoresFocus)
         item.action()
     }
@@ -341,8 +349,8 @@ extension LauncherPanel {
         if let id, let index = results.selectionIDs?.firstIndex(of: id) { selected = index }
         else { selected = min(selected, max(0, results.count - 1)) }
         if ids != nil || results.selectionIDs != nil {
-            offset = max(0, min(offset, results.count - rows.count, selected))
-            if selected >= offset + rows.count { offset = max(0, selected - rows.count + 1) }
+            offset = max(0, min(offset, results.count - listCapacity, selected))
+            if selected >= offset + listCapacity { offset = max(0, selected - listCapacity + 1) }
         } else {
             offset = min(offset, selected)
         }

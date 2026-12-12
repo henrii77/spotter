@@ -71,8 +71,7 @@ final class MenuBarExtension: LauncherExtension {
         let front = NSWorkspace.shared.frontmostApplication
         target = front.flatMap { $0.processIdentifier != me ? $0 : nil } ?? lastApp
         guard let target, !target.isTerminated else { message = "No app is in front"; return }
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-        guard AXIsProcessTrustedWithOptions(options) else {
+        guard PermissionSession.shared.accessibility() else {
             message = "Give Spotter Accessibility permission to read menus"
             return
         }

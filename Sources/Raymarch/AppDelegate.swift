@@ -45,6 +45,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Global hotkeys set for individual apps and commands ([hotkeys.apps], [hotkeys.commands]).
     var itemHotKeys: [HotKey] = []
 
+    func applicationDidBecomeActive(_ notification: Notification) { PermissionSession.shared.returnedFromSettings() }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         _ = RunningApps.shared // start tracking running apps before the first open
         BusyMarker.set(false) // left by a copy that didn't exit cleanly
@@ -53,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         catch { NSLog("raymarch: could not read usage stats: \(error)") }
         usage.prune()
         panel = LauncherPanel(config: config)
+        PermissionSession.shared.panel = panel
         linkIcons.onChange = { [unowned self] in if panel.isVisible, panel.mode.name == "apps" { panel.updateResults() } }
         if config.search.linkFavicons { linkIcons.fetchMissing(links.entries) }
         panel.onSetHotkey = { [unowned self] in setHotkey($1, for: $0) }
@@ -61,6 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let id = config.launcherHotkeys.first(where: { $0.value == combo })?.key,
                   let command = commands.first(where: { $0.id == id }) else { return false }
             recordLaunch("command:" + id)
+            guard PermissionSession.shared.ready(for: id) else { return true }
             if !runWithTyped(command) {
                 if !command.keepsOpen { panel.dismiss() }
                 command.run()
@@ -79,7 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if recording { unregisterHotKeys() } else { registerHotKey() }
         }
         reminders.onHit = { [weak self] in
-            guard let self, !panel.isRecordingHotkey, config.closeOnFocusLoss else { return }
+            guard let self, !panel.isRecordingHotkey, !PermissionSession.shared.active, config.closeOnFocusLoss else { return }
             panel.dismiss(restoreFocus: false) // the shortcut's owner is moving focus
         }
         panel.onVisibilityChange = { [weak self] visible in

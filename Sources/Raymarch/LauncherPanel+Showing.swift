@@ -7,6 +7,7 @@ extension LauncherPanel {
     /// Shows the panel in `mode`, starting with `query` typed (and selected, so typing replaces it).
     /// `selectQuery` false leaves the caret after a prefilled query instead, e.g. "brew install ".
     func present(_ mode: PanelMode, query: String = "", selectQuery: Bool = true) {
+        PermissionSession.shared.cancel()
         cancelFooterPress()
         if isVisible { self.mode.onLeave?() }
         self.mode = mode
@@ -38,6 +39,7 @@ extension LauncherPanel {
             watchApps(true)
         }
         makeKeyAndOrderFront(nil)
+        launcherShadow.attach(to: self)
         eye.setActive(config.appearance.eye)
         // Raymarch becomes the frontmost app while the panel is open. Dictation apps such as Hex send
         // their paste (⌘V) to the frontmost app, which would otherwise be the one behind the panel.
@@ -82,6 +84,7 @@ extension LauncherPanel {
     /// (or dictation) continues there; pass false when focus is deliberately moving elsewhere.
     func dismiss(restoreFocus: Bool = true) {
         cancelFooterPress()
+        PermissionSession.shared.cancel()
         let wasVisible = isVisible
         if wasVisible && mode.name == "apps" { keptQuery = query }
         if wasVisible { mode.onLeave?(); onVisibilityChange(false); watchApps(false) }
@@ -90,6 +93,8 @@ extension LauncherPanel {
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
         eye.setActive(false)
+        if launcherShadow.parent === self { removeChildWindow(launcherShadow) }
+        launcherShadow.orderOut(nil)
         orderOut(nil)
         if wasVisible && restoreFocus, let app = previousApp { refocus(app) }
         previousApp = nil
@@ -119,9 +124,16 @@ extension LauncherPanel {
         }
     }
 
+    func windowDidBecomeKey(_ notification: Notification) { PermissionSession.shared.returnedFromSettings() }
+
+    func windowDidResize(_ notification: Notification) {
+        if launcherShadow.parent === self { launcherShadow.fit(self) }
+    }
+
     // Another window took key (a click elsewhere, a window manager switch): focus is already moving.
     func windowDidResignKey(_ notification: Notification) {
         cancelFooterPress()
+        if PermissionSession.shared.resigned() { return }
         if config.closeOnFocusLoss, !mode.staysOpen { dismiss(restoreFocus: false) }
     }
 
@@ -131,6 +143,7 @@ extension LauncherPanel {
     /// Gives focus back to the open panel.
     func refocus() {
         makeKeyAndOrderFront(nil)
+        launcherShadow.attach(to: self)
         NSApp.activate(ignoringOtherApps: true)
         if AXIsProcessTrusted() {
             let me = AXUIElementCreateApplication(ProcessInfo.processInfo.processIdentifier)

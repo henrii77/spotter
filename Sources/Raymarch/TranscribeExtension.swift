@@ -356,6 +356,7 @@ final class TranscribeExtension: LauncherExtension {
 
     private func start() {
         guard executable != nil else { fail(Self.missing); return }
+        guard PermissionSession.shared.microphone() else { return }
         startServer()
         guard waiting == nil else { refuse(); return }
         guard send("start") else { fail("could not start raymarch-transcribe"); return }

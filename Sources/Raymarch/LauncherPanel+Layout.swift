@@ -12,7 +12,7 @@ extension LauncherPanel {
 
     /// Rebuilding swaps the content view, which drops keyboard focus from the search field.
     private func refocusAfterBuild() {
-        if mode.gridCellSize == nil, selected >= offset + rows.count { offset = selected - rows.count + 1; refresh() }
+        if mode.gridCellSize == nil, selected >= offset + listCapacity { offset = selected - listCapacity + 1; refresh() }
         makeFirstResponder(input)
         if let editor = input.currentEditor() as? NSTextView {
             editor.insertionPointColor = NSColor(config.appearance.foreground)
@@ -140,6 +140,7 @@ extension LauncherPanel {
         root.addSubview(divider)
         let pad = a.padding
         let contentInset = pad * 2
+        groupLabels.removeAll()
         sectionLabel.removeFromSuperview()
         if config.search.expanded {
             sectionLabel.font = smallFont(0.94)
@@ -199,6 +200,7 @@ extension LauncherPanel {
         rim.frame = root.bounds
         root.addSubview(rim)
         contentView = root
+        if launcherShadow.parent != nil { launcherShadow.fit(self) }
         invalidateShadow()
         refresh()
     }
@@ -254,15 +256,15 @@ extension LauncherPanel {
         status.font = smallFont(0.95)
         status.textColor = NSColor(a.dimmed)
         status.lineBreakMode = .byTruncatingTail
-        actionsLabel.font = smallFont(0.95)
+        actionsLabel.font = font
         actionsLabel.textColor = NSColor(a.dimmed)
-        actionsKeys.font = smallFont(0.88)
+        actionsKeys.font = smallFont(0.96)
         actionsKeys.textColor = NSColor(a.foreground)
         actionsKeys.borderColor = NSColor(a.dimmed)
         actionsKeys.keys = config.keybinds.actions.first?.symbols ?? []
-        backLabel.font = smallFont(0.95)
+        backLabel.font = actionsLabel.font
         backLabel.textColor = NSColor(a.dimmed)
-        backKeys.font = smallFont(0.88)
+        backKeys.font = actionsKeys.font
         backKeys.textColor = NSColor(a.dimmed)
         backKeys.borderColor = NSColor(a.dimmed)
         actionsKeys.fillColor = NSColor(a.foreground).withAlphaComponent(0.13)
@@ -274,24 +276,30 @@ extension LauncherPanel {
         footer.isHidden = !a.footer
         root.addSubview(footer)
         footerHeight = !a.footer ? 0
-            : max(ceil(actionsKeys.intrinsicContentSize.height), ceil(actionsLabel.intrinsicContentSize.height)) + a.padding * 2.5
+            : max(ceil(actionsKeys.intrinsicContentSize.height), ceil(actionsLabel.intrinsicContentSize.height)) + a.padding * 3.25
     }
 
     private func buildMenu(in root: NSView, font: NSFont) {
         let a = config.appearance
         actionsMenuView.subviews.forEach { $0.removeFromSuperview() }
         actionsMenuView.wantsLayer = true
-        actionsMenuView.layer?.backgroundColor = NSColor(a.background).withAlphaComponent(1).cgColor
+        actionsMenuView.layer?.backgroundColor = (NSColor(a.background).withAlphaComponent(1).blended(withFraction: 0.07, of: NSColor(a.foreground)) ?? NSColor(a.background)).cgColor
         actionsMenuView.layer?.borderColor = NSColor(a.border).cgColor
         actionsMenuView.layer?.borderWidth = max(1, a.borderWidth)
-        actionsMenuView.layer?.cornerRadius = min(10, a.cornerRadius)
+        actionsMenuView.layer?.cornerRadius = a.cornerRadius
+        menuHeading.font = smallFont(0.90)
+        menuHeading.textColor = NSColor(a.dimmed)
+        menuHeading.lineBreakMode = .byTruncatingTail
+        actionsMenuView.addSubview(menuHeading)
         menuRows = (0..<7).map { _ in
             let row = MenuRow()
             row.wantsLayer = true
             row.layer?.cornerRadius = min(6, a.cornerRadius)
-            row.label.font = smallFont(0.9)
+            row.label.font = font
+            row.label.lineBreakMode = .byTruncatingTail
             row.label.textColor = NSColor(a.foreground)
-            row.shortcut.font = smallFont(0.7)
+            row.shortcut.font = actionsKeys.font
+            row.shortcut.fillColor = actionsKeys.fillColor
             row.shortcut.textColor = NSColor(a.foreground)
             row.shortcut.borderColor = NSColor(a.dimmed)
             row.addSubview(row.label)
@@ -305,13 +313,13 @@ extension LauncherPanel {
         menuField.isAutomaticTextCompletionEnabled = false
         menuField.contentType = nil
         if #available(macOS 15.2, *) { menuField.allowsWritingTools = false }
-        menuField.font = smallFont(0.9)
+        menuField.font = font
         menuField.textColor = NSColor(a.foreground)
         menuField.cell?.usesSingleLineMode = true
         menuField.cell?.wraps = false
         menuField.cell?.isScrollable = true
         menuField.placeholderAttributedString = NSAttributedString(string: "Search actions", attributes: [
-            .font: smallFont(0.9), .foregroundColor: NSColor(a.dimmed)])
+            .font: font, .foregroundColor: NSColor(a.dimmed)])
         menuFieldHeight = ceil(menuField.intrinsicContentSize.height)
         menuFieldLine.wantsLayer = true
         menuFieldLine.layer?.backgroundColor = NSColor(a.border).cgColor
@@ -331,7 +339,7 @@ extension LauncherPanel {
     }
 
     /// The search band scales with row height and padding, while centering the actual field.
-    private var searchHeight: CGFloat {
+    var searchHeight: CGFloat {
         let a = config.appearance
         return max(a.rowHeight + a.padding * 3.25, fieldHeight + a.padding * 2)
     }

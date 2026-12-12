@@ -177,7 +177,9 @@ final class UninstallExtension: LauncherExtension {
         let kept = keep, usesBrew = usesBrew
         let appURL = URL(fileURLWithPath: t.app.path)
         say("Quitting it…")
+        let token = PermissionSession.shared.begin()
         Task {
+            defer { PermissionSession.shared.finish(token) }
             await Self.quit(path: t.app.path, bundleID: t.bundleID)
             var rows: [Row] = []
             say("Moving the app to the Trash…")

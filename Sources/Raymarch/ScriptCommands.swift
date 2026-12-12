@@ -25,7 +25,7 @@ final class ScriptCommands {
 
     func command(_ id: String, _ script: ScriptCommand) -> Command {
         var command = Command(id: ScriptCommand.prefix + id, title: script.name,
-                              keepsOpen: script.argument != nil || script.confirm || script.output == .show,
+                              keepsOpen: script.argument != nil || script.confirm || script.output == .show || script.output == .notify || script.output == .paste,
                               defaultSymbol: script.symbol ?? "terminal") { [unowned self] in
             if script.argument != nil { ask(id, script) }
             else { prepare(id, script, query: "") }
@@ -73,11 +73,40 @@ final class ScriptCommands {
     }
 
     private func run(_ id: String, _ script: ScriptCommand, query: String) {
+        if script.output == .paste, !PermissionSession.shared.accessibility() { return }
         let result = script.output == .show ? Run() : nil
         if let result { showOutput(result, title: script.name, symbol: symbol(id, script)) }
-        else { dismiss() }
+        else if script.output != .notify { dismiss() }
 
+        let permission = script.output == .notify ? PermissionSession.shared.begin() : nil
         Task {
+            if script.output == .notify {
+                guard Bundle.main.bundlePath.hasSuffix(".app") else {
+                    PermissionSession.shared.finish(permission, "Notifications need the installed Spotter app")
+                    return
+                }
+                let center = UNUserNotificationCenter.current()
+                let settings = await center.notificationSettings()
+                if let permission, !PermissionSession.shared.contains(permission) { return }
+                if settings.authorizationStatus == .notDetermined {
+                    do {
+                        let granted = try await center.requestAuthorization(options: [.alert, .provisional])
+                        PermissionSession.shared.dialogFinished(permission, granted ? "Notifications enabled · Run the script again" : "Notifications are off")
+                    } catch {
+                        PermissionSession.shared.finish(permission, "Notifications unavailable")
+                    }
+                    return
+                }
+                if settings.authorizationStatus == .denied {
+                    PermissionSession.shared.finish(permission, "Notifications are off in System Settings")
+                    return
+                }
+                if let permission {
+                    guard PermissionSession.shared.contains(permission) else { return }
+                    PermissionSession.shared.finish(permission)
+                    dismiss()
+                }
+            }
             switch await ScriptRunner.run(script, query: query) {
             case .failure(let problem):
                 fail(script, problem.message, stderr: problem.stderr)
@@ -139,9 +168,6 @@ final class ScriptCommands {
             throw ConfigError("Notifications need the installed Spotter app")
         }
         let center = UNUserNotificationCenter.current()
-        guard try await center.requestAuthorization(options: [.alert, .provisional]) else {
-            throw ConfigError("Allow Spotter notifications in System Settings")
-        }
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = output.isEmpty ? "Script finished" : output

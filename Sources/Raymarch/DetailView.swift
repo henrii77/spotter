@@ -8,8 +8,9 @@ final class DetailView: FlippedView {
     private let text = NSTextField(wrappingLabelWithString: "")
     private let terminal = NSTextField(labelWithString: "")
     private let image = NSImageView()
+    private let sectionRule = NSView()
     private let heading = NSTextField(labelWithString: "Information")
-    private var rows: [(stripe: NSView, label: NSTextField, value: NSTextField, icon: NSImageView)] = []
+    private var rows: [(rule: NSView, label: NSTextField, value: NSTextField, icon: NSImageView)] = []
     private var shown: String?
     private var a: Config.Appearance!
     private var font = NSFont.systemFont(ofSize: 12)
@@ -29,6 +30,8 @@ final class DetailView: FlippedView {
         shown = nil
         divider.wantsLayer = true
         divider.layer?.backgroundColor = NSColor(a.border).cgColor
+        sectionRule.wantsLayer = true
+        sectionRule.layer?.backgroundColor = NSColor(a.border).withAlphaComponent(0.35).cgColor
         text.font = NSFont(descriptor: font.fontDescriptor, size: a.fontSize * 0.8) ?? font
         text.textColor = NSColor(a.foreground)
         text.lineBreakMode = .byCharWrapping
@@ -42,7 +45,7 @@ final class DetailView: FlippedView {
         terminal.lineBreakMode = .byClipping
         terminal.cell?.wraps = false
         terminal.maximumNumberOfLines = 0
-        [divider, text, terminal, image, heading].forEach(addSubview)
+        [divider, text, terminal, image, sectionRule, heading].forEach(addSubview)
     }
 
     func show(_ detail: PanelDetail?) {
@@ -50,18 +53,17 @@ final class DetailView: FlippedView {
         shown = detail?.id
         guard let detail else { isHidden = true; termGroup = nil; return }
         isHidden = false
-        let pad = a.padding, width = bounds.width, rowH = (a.rowHeight * 0.9).rounded()
+        let pad = a.padding, width = bounds.width, rowH = (a.rowHeight * 0.76).rounded()
         divider.frame = NSRect(x: 0, y: 0, width: 1, height: bounds.height)
         // No list beside it to divide from when it fills the panel.
         divider.isHidden = frame.minX < 1
 
-        // The table sits at the bottom, a row per fact, every other one striped.
+        // The information table is anchored below the preview.
         let info = detail.information
         while rows.count < info.count {
-            let stripe = NSView()
-            stripe.wantsLayer = true
-            stripe.layer?.backgroundColor = NSColor(a.selection).withAlphaComponent(min(0.08, a.selection.a * 0.55)).cgColor
-            stripe.layer?.cornerRadius = min(6, a.cornerRadius)
+            let rule = NSView()
+            rule.wantsLayer = true
+            rule.layer?.backgroundColor = NSColor(a.border).withAlphaComponent(0.23).cgColor
             let label = NSTextField(labelWithString: ""), value = NSTextField(labelWithString: "")
             label.font = text.font
             label.textColor = NSColor(a.dimmed)
@@ -70,20 +72,22 @@ final class DetailView: FlippedView {
             value.alignment = .right
             value.lineBreakMode = .byTruncatingHead
             let icon = NSImageView()
-            [stripe, label, value, icon].forEach(addSubview)
-            rows.append((stripe, label, value, icon))
+            [rule, label, value, icon].forEach(addSubview)
+            rows.append((rule, label, value, icon))
         }
         let tableTop = bounds.height - CGFloat(info.count) * rowH - pad
         let labelH = ceil(heading.intrinsicContentSize.height)
         heading.frame = NSRect(x: pad * 2, y: tableTop - labelH - pad / 2, width: width - pad * 3, height: labelH)
+        sectionRule.frame = NSRect(x: 1, y: heading.frame.minY - pad, width: max(0, width - 1), height: 1)
+        sectionRule.isHidden = info.isEmpty
         heading.isHidden = info.isEmpty
         for (i, r) in rows.enumerated() {
             let on = i < info.count
-            [r.stripe, r.label, r.value, r.icon].forEach { $0.isHidden = !on }
+            [r.rule, r.label, r.value, r.icon].forEach { $0.isHidden = !on }
             guard on else { continue }
             let y = tableTop + CGFloat(i) * rowH, h = ceil(r.label.intrinsicContentSize.height)
-            r.stripe.frame = NSRect(x: pad, y: y, width: width - pad * 2, height: rowH)
-            r.stripe.isHidden = i % 2 == 1
+            r.rule.frame = NSRect(x: 1, y: y, width: max(0, width - 1), height: 1)
+            r.rule.isHidden = i == 0
             r.label.stringValue = info[i].label
             r.label.frame = NSRect(x: pad * 2, y: y + ((rowH - h) / 2).rounded(), width: (width - pad * 4) * 0.4, height: h)
             r.value.stringValue = info[i].value

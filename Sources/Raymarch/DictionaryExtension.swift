@@ -69,7 +69,12 @@ final class DictionaryExtension: LauncherExtension {
     var commands: [Command] {
         var list = [Command(id: "search", title: "search",
                             withText: useTyped ? { [unowned self] in host.show(searchMode, $0) } : nil) { [unowned self] in
-            host.present(searchMode, SelectedText.word(allowCopy: !launcherVisible()))
+            if AXIsProcessTrusted() {
+                host.present(searchMode, SelectedText.word(allowCopy: !launcherVisible()))
+            } else {
+                host.present(searchMode, "")
+                if launcherVisible() { _ = PermissionSession.shared.accessibility() }
+            }
         }]
         if reverse {
             list.append(Command(id: "reverse", title: "reverse",

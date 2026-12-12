@@ -84,8 +84,8 @@ final class PasswordsExtension: LauncherExtension {
     }
 
     var commands: [Command] {
-        [Command(id: "search", title: "search") { [unowned self] in open(.password) },
-         Command(id: "username", title: "username") { [unowned self] in open(.username) },
+        [Command(id: "search", title: "search", keepsOpen: true) { [unowned self] in open(.password) },
+         Command(id: "username", title: "username", keepsOpen: true) { [unowned self] in open(.username) },
          Command(id: "add", title: "add", keepsOpen: true) { [unowned self] in add() },
          Command(id: "sync", title: "sync", keepsOpen: true) { [unowned self] in showSync() },
          Command(id: "import", title: "import", keepsOpen: true) { [unowned self] in chooseImport() },
@@ -138,7 +138,7 @@ final class PasswordsExtension: LauncherExtension {
                 let title = PasswordList.entryTitle(e.title, url: e.url, username: e.username)
                 let text = wanted == .password ? e.password : e.username
                 var item = PanelItem(title: title, iconPath: nil, symbol: symbol,
-                                     kind: e.username.isEmpty || e.username == title ? .password : ItemKind(label: e.username, standalone: true)) { [unowned self] in
+                                     kind: e.username.isEmpty || e.username == title ? .password : ItemKind(label: e.username, standalone: true), requiresPasteAccess: paste) { [unowned self] in
                     fill(text, paste: paste)
                 }
                 // The copy keybind (⌘C) copies the same text and does not paste it.

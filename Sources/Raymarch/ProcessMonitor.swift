@@ -178,10 +178,12 @@ final class ProcessMonitor {
             @MainActor func send(admin: Bool) {
                 state.step = .working
                 host.refresh(name)
+                let token = admin ? PermissionSession.shared.begin() : nil
                 Task {
                     let result = await Task.detached(priority: .userInitiated) {
                         Self.send(signal, to: target, admin: admin)
                     }.value
+                    PermissionSession.shared.finish(token)
                     guard state.active else { return }
                     switch result {
                     case .sent:
@@ -201,8 +203,6 @@ final class ProcessMonitor {
         } onClose: {
             back()
         }
-        // The system authorization sheet can take focus during an administrator retry.
-        confirmationMode.staysOpen = true
         confirmationMode.onLeave = { state.active = false }
         confirmationMode.allowsLaunchRepeat = false
         host.show(confirmationMode, "")

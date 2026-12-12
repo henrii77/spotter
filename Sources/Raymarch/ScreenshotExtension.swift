@@ -20,34 +20,9 @@ final class ScreenshotExtension: LauncherExtension {
          Command(id: "ocr", title: "ocr") { [unowned self] in ocr() }]
     }
 
-    private static var asked = false
-
-    /// macOS ties the permission to the signature the app had at the grant. After the signature changes
-    /// (an ad hoc build replaced by a signed one) the old grant shows as on in System Settings but does
-    /// not apply, and its switch does not repair it. So the first refusal after a start removes the
-    /// old grant, and macOS asks again for the current signature.
-    private static var allowed: Bool {
-        if CGPreflightScreenCaptureAccess() { return true }
-        // The preflight answer does not change until a restart. screencapture is a new process and gets
-        // the current answer, so a grant given after the request applies immediately.
-        if asked { return true }
-        asked = true
-        if let id = Bundle.main.bundleIdentifier {
-            let reset = Process()
-            reset.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
-            reset.arguments = ["reset", "ScreenCapture", id]
-            reset.standardOutput = FileHandle.nullDevice
-            reset.standardError = FileHandle.nullDevice
-            if (try? reset.run()) != nil { reset.waitUntilExit() }
-        }
-        CGRequestScreenCaptureAccess()
-        NSLog("raymarch: grant Screen Recording permission to capture the screen")
-        return false
-    }
-
     /// An image of every display, put on the clipboard by screencapture itself.
     private func screen() {
-        guard !running, Self.allowed else { return }
+        guard !running, PermissionSession.shared.screenCapture() else { return }
         running = true
         // Give the launcher a moment to fade out so it isn't in the picture.
         // -c: to the clipboard; -x: no sound.
@@ -76,7 +51,7 @@ final class ScreenshotExtension: LauncherExtension {
 
     /// The dragged rectangle, as the value of screencapture -R. Nothing runs after a cancel.
     private func region(_ border: RegionSelector.Border, then: @escaping (String) -> Void) {
-        guard !running, Self.allowed else { return }
+        guard !running, PermissionSession.shared.screenCapture() else { return }
         running = true
         selector.begin(border: border, color: accent()) { [self] rect in
             guard let rect else { running = false; return }

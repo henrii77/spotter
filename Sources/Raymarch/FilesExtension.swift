@@ -101,12 +101,6 @@ final class FilesExtension: LauncherExtension {
         hits = []
     }
 
-    var commands: [Command] {
-        [Command(id: "search_files", title: "Search Files", keepsOpen: true, defaultSymbol: "doc.text.magnifyingglass") { [unowned self] in
-            host.present(fileMode, "")
-        }]
-    }
-
     var fileMode: PanelMode {
         PanelMode(name: Self.modeName, placeholder: "Search files and folders by name…") { [unowned self] query in
             let text = query.trimmingCharacters(in: .whitespacesAndNewlines)

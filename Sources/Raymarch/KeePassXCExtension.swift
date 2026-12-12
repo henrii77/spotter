@@ -43,7 +43,7 @@ final class KeePassXCExtension: LauncherExtension {
     }
 
     var commands: [Command] {
-        [Command(id: "search", title: "search") { [unowned self] in open() }]
+        [Command(id: "search", title: "search", keepsOpen: true) { [unowned self] in open() }]
     }
 
     private var name: String { (database as NSString).lastPathComponent }
@@ -80,7 +80,7 @@ final class KeePassXCExtension: LauncherExtension {
                 let symbol = host.symbol(Self.qualified("search"), "key")
                 return PanelResults(count: shown.count) { [unowned self] i in
                     let entry = shown[i]
-                    var item = PanelItem(title: entry, iconPath: nil, symbol: symbol, kind: .password) { [unowned self] in fill(entry, paste: paste) }
+                    var item = PanelItem(title: entry, iconPath: nil, symbol: symbol, kind: .password, keepsOpen: true, requiresPasteAccess: paste, copyKeepsOpen: true, openInAppKeepsOpen: true) { [unowned self] in fill(entry, paste: paste) }
                     item.copy = ("Copy Password", { [unowned self] in fill(entry, paste: false) })
                     if pasteOther {
                         item.openInApp = (paste ? "Paste User Name" : "Copy User Name", { [unowned self] in fill(entry, paste: paste, attribute: "UserName") })
@@ -152,7 +152,11 @@ final class KeePassXCExtension: LauncherExtension {
     }
 
     private func fill(_ entry: String, paste: Bool, attribute: String = "Password") {
-        guard let password = saved else { return }
+        guard let password = saved else {
+            PermissionSession.shared.panel?.showStatus("Saved password unavailable")
+            return
+        }
+        PermissionSession.shared.panel?.dismiss()
         Task { [weak self] in
             guard let self else { return }
             let r = await run("show", ["-s", "-a", attribute, database, entry], password: password)

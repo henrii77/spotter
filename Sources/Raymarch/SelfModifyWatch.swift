@@ -87,7 +87,9 @@ final class SelfModifyWatch: NSObject, UNUserNotificationCenterDelegate {
         runs.add(pane: pane, task: task, kind: kind)
         save()
         if notify && canNotify {
-            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, error in
+            let token = PermissionSession.shared.begin()
+            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, error in
+                Task { @MainActor in PermissionSession.shared.dialogFinished(token, granted ? nil : "Notifications are off") }
                 if let error { NSLog("raymarch: notifications: \(error)") }
             }
         }

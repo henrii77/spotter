@@ -90,6 +90,7 @@ extension AppDelegate {
             let hk = HotKey(combo: combo, release: release) { [weak self] in
                 guard let self, let command = commands.first(where: { $0.id == id }) else { return }
                 recordLaunch("command:" + id)
+                guard PermissionSession.shared.ready(for: id) else { return }
                 if runWithTyped(command) { return }
                 if panel.isVisible && !command.keepsOpen { panel.dismiss() }
                 command.run()
@@ -105,7 +106,8 @@ extension AppDelegate {
             guard let self else { return }
             // The main shortcut always closes an open panel, whatever it is showing.
             // With close_on_focus_loss off, an open panel without focus gets it back first.
-            if panel.lostFocus { panel.refocus() }
+            if PermissionSession.shared.active && !PermissionSession.shared.visitingSettings { panel.dismiss(restoreFocus: false) }
+            else if panel.lostFocus { panel.refocus() }
             else if panel.isVisible { panel.dismiss() } else { toggle(appsMode, named: "apps", query: rootQuery) }
         }
         if hotKey == nil { NSLog("raymarch: could not register hotkey \(config.hotkey)") }

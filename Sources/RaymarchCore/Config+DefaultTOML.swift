@@ -63,16 +63,16 @@ extension Config {
 
     # Colors are #RRGGBB or #RRGGBBAA.
     [appearance]
-    # Size and place match Raycast's default window: 750x474, centered,
+    # Launcher size in points, centered horizontally,
     # its top edge top_offset points below the top of the screen.
-    width = 750
-    height = 474
+    width = 840
+    height = 531
     top_offset = 137
     row_height = 38
     padding = 8
     font = ""       # empty = system font
     font_size = 14
-    background = "#1c1c1c99"
+    background = "#0a0a0af5"
     foreground = "#F2F2F2"
     dimmed = "#B0B0B0"
     accent = "#C8C8C8"   # UI accents: running apps' kind, highlighted messages
@@ -84,7 +84,7 @@ extension Config {
     selection = "#ffffff19"
     border = "#545454"
     border_width = 1
-    corner_radius = 8
+    corner_radius = 11
     glass = false        # liquid glass behind the window, tinted with background (blur before macOS 26)
     show_icons = true
     eye = false           # an eye at the right of the search bar, in dimmed: iris and pupil follow the mouse pointer; false = no eye

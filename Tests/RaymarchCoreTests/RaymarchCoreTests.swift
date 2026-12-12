@@ -6,7 +6,7 @@ import Testing
     @Test func defaultsParse() throws {
         let c = Config.standard
         #expect(try c.hotkey == KeyCombo(parsing: "option+space"))
-        #expect(c.appearance.width == 750 && c.appearance.height == 474)
+        #expect(c.appearance.width == 840 && c.appearance.height == 531)
         #expect(c.search.expanded)
         #expect(c.search.agentsLast)
         #expect(!c.search.keepQuery)

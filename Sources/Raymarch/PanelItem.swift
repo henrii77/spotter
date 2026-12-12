@@ -49,6 +49,9 @@ struct PanelItem {
     var hotkeyTarget: HotkeyTarget? = nil
     /// Run without closing the panel, e.g. for commands whose effect you want to see in place.
     var keepsOpen = false
+    var requiresPasteAccess = false
+    var copyKeepsOpen = false
+    var openInAppKeepsOpen = false
     /// Give focus back to the previous app on close; false for items that bring another app forward.
     var restoresFocus = true
     /// Quits, force quits or restarts the item's app and returns a message; nil for items that aren't apps.
@@ -143,12 +146,14 @@ struct PanelDetail {
 final class PanelResults {
     let count: Int
     /// Stable IDs for lists that can change order while the panel is open.
+    let groups: [(start: Int, title: String)]
     let selectionIDs: [String]?
     private let make: (Int) -> PanelItem
     private var made: [Int: PanelItem] = [:]
 
-    init(count: Int, selectionIDs: [String]? = nil, make: @escaping (Int) -> PanelItem) {
+    init(count: Int, selectionIDs: [String]? = nil, groups: [(start: Int, title: String)] = [], make: @escaping (Int) -> PanelItem) {
         self.count = count
+        self.groups = groups
         self.selectionIDs = selectionIDs
         self.make = make
     }

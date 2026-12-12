@@ -32,9 +32,10 @@ final class ClipboardExtension: LauncherExtension {
     func disable() { stopTyping(); monitor.apply(nil) }
 
     var commands: [Command] {
-        [Command(id: "history", title: "history") { [unowned self] in
-            monitor.retryPersistenceIfNeeded()
+        [Command(id: "history", title: "history", keepsOpen: true) { [unowned self] in
             host.present(mode, "")
+            monitor.retryPersistenceIfNeeded()
+            host.refresh(mode.name)
          },
          Command(id: "typewrite", title: "typewrite") { [unowned self] in typewrite() }]
     }
@@ -50,8 +51,7 @@ final class ClipboardExtension: LauncherExtension {
         if typing != nil { stopTyping(); return }
         let strokes = Typewrite.strokes(NSPasteboard.general.string(forType: .string) ?? "")
         guard !strokes.isEmpty else { return }
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-        guard AXIsProcessTrustedWithOptions(options) else {
+        guard PermissionSession.shared.accessibility() else {
             NSLog("raymarch: grant Accessibility permission to typewrite the clipboard")
             return
         }
@@ -90,7 +90,7 @@ final class ClipboardExtension: LauncherExtension {
                 let entry = found[i]
                 let thumb = entry.image.flatMap { monitor.thumbnail($0, points: points) }
                 return PanelItem(title: entry.preview, iconPath: nil, symbol: thumb != nil ? nil : entry.image == nil ? "doc.text" : "photo", image: thumb,
-                                 detail: { [unowned self] in detail(entry) },
+                                 requiresPasteAccess: paste, detail: { [unowned self] in detail(entry) },
                                  copy: paste ? ("Copy", { [unowned self] in monitor.copy(entry) }) : nil,
                                  launchTitle: paste ? "Paste" : "Copy") { [unowned self] in
                     monitor.copy(entry)
