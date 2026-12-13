@@ -60,7 +60,7 @@ final class RexExtension: AgentSearchProvider {
         },
         hurry: { !SelfModifyWatch.shared.pending.isEmpty },
         paneID: { $0.terminal.blockID },
-        openTerminal: { [unowned self] in openAgent($0, floating: true, previous: $1) },
+        openTerminal: { [unowned self] in openAgent($0, floating: true) },
         emptyMessage: "No live Rex agents"))
 
     init(host: ExtensionHost) { self.host = host }
@@ -97,7 +97,7 @@ final class RexExtension: AgentSearchProvider {
     private var quickTerminal: RexQuickTerminal?
     private var openingSession = false
 
-    private func openAgent(_ agent: RexAgents.Agent, floating: Bool, previous: NSRunningApplication? = nil) {
+    private func openAgent(_ agent: RexAgents.Agent, floating: Bool) {
         guard !openingSession, let cli, let rexApp else { return }
         openingSession = true
         Task {
@@ -114,7 +114,7 @@ final class RexExtension: AgentSearchProvider {
                     let quick = RexQuickTerminal(cli: cli)
                     quickTerminal = quick
                     let chat = try await RexChatResume.resolve(cli: cli, session: pane.sessionID, block: pane.blockID, agent: live.app, sessionLabel: pane.sessionLabel)
-                    try await quick.present(chat: chat, previous: previous) { [self] in
+                    try await quick.present(chat: chat) { [self] in
                         chat.rememberConversation(for: pane.blockID)
                         await markReviewed(live, cli: cli)
                     }

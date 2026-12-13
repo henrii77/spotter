@@ -103,7 +103,7 @@ final class AgentList<Agent: Sendable> {
         /// An agent is starting: fetch every `quickInterval` until a fetch reports it.
         var hurry: () -> Bool = { false }
         var paneID: ((Agent) -> String)?
-        var openTerminal: ((Agent, NSRunningApplication?) -> Void)?
+        var openTerminal: ((Agent) -> Void)?
         var emptyMessage: String?
     }
 
@@ -271,12 +271,11 @@ final class AgentList<Agent: Sendable> {
 
     private func item(_ found: Loaded, _ i: Int) -> PanelItem {
         let agent = found.agents[i], label = found.labels[i]
-        let previous = source.openTerminal == nil ? nil : host.previousApplication()
         var row = AgentRows.item(title: label.title, harness: label.app, status: label.status, dir: label.dir, selfModify: label.selfModify,
                                  finished: label.finished, openInApp: openInApp(agent)) { [unowned self] in
             source.opened(agent)
             polling = false
-            if let open = source.openTerminal { open(agent, previous); return }
+            if let open = source.openTerminal { open(agent); return }
             host.present(messageMode(agent, label), "")
             watchOutput(agent)
         }

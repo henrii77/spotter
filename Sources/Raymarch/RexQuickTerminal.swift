@@ -31,16 +31,11 @@ final class RexQuickTerminal {
     private let journal = "RexQuickTerminalPendingSwap"
     private let cli: String
     private var dismissed = false
-    private var restoreFocus = false
-    private var closeShortcut: HotKey?
     private var mouse: Any?
     private var localMouse: Any?
     private var activation: NSObjectProtocol?
     init(cli: String) { self.cli = cli }
-    func dismiss() {
-        closeShortcut = nil
-        dismissed = true
-    }
+    func dismiss() { dismissed = true }
 
     private func rex(_ args: [String]) async throws -> Data {
         let result = await Subprocess.run(cli, ["--autostart=false", "--timeout", "3s"] + args, errors: true)
@@ -60,7 +55,9 @@ final class RexQuickTerminal {
         guard let data = UserDefaults.standard.data(forKey: journal) else { return }
         let swap = try JSONDecoder().decode(Swap.self, from: data)
         let view = try await inspect(swap.session)
-        if let parked = view.windows.first(where: { $0.window_id == swap.temporaryWindow }) {
+        // Rex's native close command may already have removed the displayed chat pane.
+        let attachmentExists = view.windows.contains { $0.blocks.contains { $0.block_id == swap.attachment } }
+        if attachmentExists, let parked = view.windows.first(where: { $0.window_id == swap.temporaryWindow }) {
             let ids = parked.blocks.map(\.block_id)
             if ids == [swap.original] {
                 _ = try await rex(["swap", "-s", swap.session, swap.original, swap.attachment])
@@ -96,12 +93,7 @@ final class RexQuickTerminal {
         return result
     }
 
-    private func watch(_ id: CGWindowID) throws {
-        closeShortcut = HotKey(combo: KeyCombo(keyCode: KeyCombo.keyCodes["w"]!, modifiers: .command)) { [weak self] in
-            self?.restoreFocus = true
-            self?.dismiss()
-        }
-        guard closeShortcut != nil else { throw RexTerminalError("Spotter couldn’t reserve ⌘W to dismiss the Quick Terminal.") }
+    private func watch(_ id: CGWindowID) {
         let clicked: (NSEvent) -> Void = { [weak self] event in
             guard let self, let point = event.cgEvent?.location else { return }
             if self.windows()[id]?.contains(point) != true { self.dismiss() }
@@ -159,7 +151,7 @@ final class RexQuickTerminal {
         _ = try await rex(["swap", "-s", quick.session_id, original, attachment])
     }
 
-    func present(chat: RexChatResume.Target, previous: NSRunningApplication?, onPresented: () async -> Void = {}) async throws {
+    func present(chat: RexChatResume.Target, onPresented: () async -> Void = {}) async throws {
         guard PermissionSession.shared.automation("com.superlogical.rex") else { return }
         try await recover()
         var panelID: CGWindowID?
@@ -172,7 +164,7 @@ final class RexQuickTerminal {
                 try await Task.sleep(for: .milliseconds(50))
             }
             guard let panelID else { throw RexTerminalError("Rex didn’t display its Quick Terminal.") }
-            try watch(panelID)
+            watch(panelID)
             let quick = try await inspect("quick-terminal")
             guard let original = quick.active?.focused_block_id else { throw RexTerminalError("The Quick Terminal has no active pane.") }
             let chats = Self.chatBlocks.filter { entry in quick.windows.contains { $0.blocks.contains { $0.block_id == entry.value } } }
@@ -207,16 +199,11 @@ final class RexQuickTerminal {
             if !dismissed, windows()[panelID] != nil { await onPresented() }
             while !dismissed && windows()[panelID] != nil { try await Task.sleep(for: .milliseconds(100)) }
         } catch { failure = error }
-        closeShortcut = nil
         if let mouse { NSEvent.removeMonitor(mouse) }
         if let localMouse { NSEvent.removeMonitor(localMouse) }
         if let activation { NSWorkspace.shared.notificationCenter.removeObserver(activation) }
         if let panelID, windows()[panelID] != nil { do { try await toggle() } catch { failure = error } }
         try await recover()
-        let front = NSWorkspace.shared.frontmostApplication
-        if restoreFocus, front?.bundleIdentifier == "com.superlogical.rex" || front?.processIdentifier == ProcessInfo.processInfo.processIdentifier {
-            previous?.activate(options: [])
-        }
         if let failure { throw failure }
     }
 }
