@@ -160,13 +160,14 @@ final class RexExtension: AgentSearchProvider {
     }
     private func markReviewed(_ agent: RexAgents.Agent, cli: String) async {
         let pane = agent.terminal
-        guard let report = agent.completionID, reviewed[pane.blockID] != report else { return }
-        reviewed[pane.blockID] = report
-        UserDefaults.standard.set(reviewed, forKey: "rexReviewedCompletions")
-        list.sourceChanged()
+        if let report = agent.completionID, reviewed[pane.blockID] != report {
+            reviewed[pane.blockID] = report
+            UserDefaults.standard.set(reviewed, forKey: "rexReviewedCompletions")
+            list.sourceChanged()
+        }
 
-        // Rex calls its action "Mark as Unread" for both values. Clear only this new completion.
-        guard let client = await Self.appClient(cli) else { return }
+        guard let client = await Self.appClient(cli),
+              RexUnreadState.isUnread(session: pane.sessionID, block: pane.blockID, completion: agent.completionID) else { return }
         let result = await Self.rex(cli, ["-C", client, "do", "client.tab.unread",
                                           "window_id=\(pane.windowID)", "block_id=\(pane.blockID)", "unread=false"])
         if !result.ok { NSLog("Spotter: Rex could not mark the finished agent pane as read") }
