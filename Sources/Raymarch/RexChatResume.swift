@@ -54,7 +54,7 @@ struct RexChatResume {
         case resume(RexChatResume)
         case parked(IndexedChat)
 
-        // A temporary pane goes away on Escape. Retain only the last verified thread ID for its source.
+        // A temporary pane goes away on dismissal. Retain only the last verified thread ID for its source.
         func rememberConversation(for block: String) {
             let id: UUID
             switch self {

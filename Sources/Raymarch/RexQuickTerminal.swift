@@ -32,12 +32,15 @@ final class RexQuickTerminal {
     private let cli: String
     private var dismissed = false
     private var restoreFocus = false
-    private var esc: HotKey?
+    private var closeShortcut: HotKey?
     private var mouse: Any?
     private var localMouse: Any?
     private var activation: NSObjectProtocol?
     init(cli: String) { self.cli = cli }
-    func dismiss() { dismissed = true }
+    func dismiss() {
+        closeShortcut = nil
+        dismissed = true
+    }
 
     private func rex(_ args: [String]) async throws -> Data {
         let result = await Subprocess.run(cli, ["--autostart=false", "--timeout", "3s"] + args, errors: true)
@@ -94,11 +97,11 @@ final class RexQuickTerminal {
     }
 
     private func watch(_ id: CGWindowID) throws {
-        esc = HotKey(combo: KeyCombo(keyCode: 53, modifiers: [])) { [weak self] in
+        closeShortcut = HotKey(combo: KeyCombo(keyCode: KeyCombo.keyCodes["w"]!, modifiers: .command)) { [weak self] in
             self?.restoreFocus = true
             self?.dismiss()
         }
-        guard esc != nil else { throw RexTerminalError("Spotter couldn’t reserve Escape to dismiss the Quick Terminal.") }
+        guard closeShortcut != nil else { throw RexTerminalError("Spotter couldn’t reserve ⌘W to dismiss the Quick Terminal.") }
         let clicked: (NSEvent) -> Void = { [weak self] event in
             guard let self, let point = event.cgEvent?.location else { return }
             if self.windows()[id]?.contains(point) != true { self.dismiss() }
@@ -204,7 +207,7 @@ final class RexQuickTerminal {
             if !dismissed, windows()[panelID] != nil { await onPresented() }
             while !dismissed && windows()[panelID] != nil { try await Task.sleep(for: .milliseconds(100)) }
         } catch { failure = error }
-        esc = nil
+        closeShortcut = nil
         if let mouse { NSEvent.removeMonitor(mouse) }
         if let localMouse { NSEvent.removeMonitor(localMouse) }
         if let activation { NSWorkspace.shared.notificationCenter.removeObserver(activation) }
