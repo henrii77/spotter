@@ -115,7 +115,6 @@ final class RexExtension: AgentSearchProvider {
                     quickTerminal = quick
                     let chat = try await RexChatResume.resolve(cli: cli, session: pane.sessionID, block: pane.blockID, agent: live.app, sessionLabel: pane.sessionLabel)
                     try await quick.present(chat: chat) { [self] in
-                        chat.rememberConversation(for: pane.blockID)
                         await markReviewed(live, cli: cli)
                     }
                     return

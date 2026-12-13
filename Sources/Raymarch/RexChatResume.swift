@@ -52,23 +52,7 @@ struct RexChatResume {
 
     enum Target {
         case resume(RexChatResume)
-        case parked(IndexedChat)
-
-        // A temporary pane goes away on dismissal. Retain only the last verified thread ID for its source.
-        func rememberConversation(for block: String) {
-            let id: UUID
-            switch self {
-            case .parked(let indexed): id = indexed.id
-            case .resume(let chat):
-                guard let program = chat.command.first, URL(fileURLWithPath: program).lastPathComponent == "codex",
-                      let pair = zip(chat.command, chat.command.dropFirst()).first(where: { $0.0 == "resume" }),
-                      let thread = UUID(uuidString: pair.1) else { return }
-                id = thread
-            }
-            var known = UserDefaults.standard.dictionary(forKey: "RexViewedCodexThreads") as? [String: String] ?? [:]
-            known[block] = id.uuidString
-            UserDefaults.standard.set(known, forKey: "RexViewedCodexThreads")
-        }
+        case indexed(IndexedChat)
     }
 
     struct IndexedChat {
@@ -76,7 +60,7 @@ struct RexChatResume {
         let sourcePID: Int32
         let sourceSession, sourceBlock, sessionLabel: String
         let indexURL: URL
-        let previousResume: RexChatResume?
+        let resume: RexChatResume
 
         private struct Title: Decodable {
             struct Owner: Decodable { let pid: Int32 }
@@ -85,13 +69,13 @@ struct RexChatResume {
         }
 
         static func conversation(cli: String, session: String, block: String, pid: Int32,
-                                 label: String, index: URL) async throws -> UUID? {
+                                 label: String, cwd: String?, index: URL) async throws -> UUID? {
             let args = ["--autostart=false", "--timeout", "3s", "block", "call", "-s", session, "-b", block, "title"]
             let reply = await Subprocess.run(cli, args)
             guard reply.ok, let title = try? JSONDecoder().decode(Title.self, from: reply.data),
                   title.owner.pid == pid, let name = AgentTitle.clean(title.title, app: "codex"),
                   let data = try? Data(contentsOf: index) else { return nil }
-            do { return try CodexSessionIndex.lookup(name, sessionLabel: label, in: data) }
+            do { return try CodexSessionIndex.lookup(name, sessionLabel: label, cwd: cwd, in: data) }
             catch CodexSessionIndex.LookupError.ambiguous {
                 throw RexTerminalError("Several Codex chats have this title. Use ⌘Return to open the selected Rex pane.")
             }
@@ -105,12 +89,12 @@ struct RexChatResume {
                   UUID(uuidString: resumed) == id else { return false }
             // A TUI can switch threads after launch. Verify its current title as well as its argv.
             return (try? await Self.conversation(cli: cli, session: session, block: block, pid: fg.pid,
-                                                 label: sessionLabel, index: indexURL)) == id
+                                                 label: sessionLabel, cwd: fg.cwd, index: indexURL)) == id
         }
 
         func sourceStillMatches(cli: String) async -> Bool {
             (try? await Self.conversation(cli: cli, session: sourceSession, block: sourceBlock, pid: sourcePID,
-                                          label: sessionLabel, index: indexURL)) == id
+                                          label: sessionLabel, cwd: resume.cwd, index: indexURL)) == id
         }
     }
 
@@ -183,15 +167,13 @@ struct RexChatResume {
             let home = invocation.home.map { URL(fileURLWithPath: $0) }
                 ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex")
             let index = home.appendingPathComponent("session_index.jsonl")
-            if let id = try await IndexedChat.conversation(cli: cli, session: session, block: block, pid: fg.pid,
-                                                           label: sessionLabel, index: index) {
-                let known = UserDefaults.standard.dictionary(forKey: "RexViewedCodexThreads") as? [String: String]
-                let previousResume = native == "codex" && known?[block] == id.uuidString
-                    ? Self(command: [exe, "resume", id.uuidString.lowercased()], cwd: fg.cwd,
-                           environment: invocation.home.map { ["CODEX_HOME=" + $0] } ?? [])
-                    : nil
-                return .parked(IndexedChat(id: id, sourcePID: fg.pid, sourceSession: session, sourceBlock: block,
-                                          sessionLabel: sessionLabel, indexURL: index, previousResume: previousResume))
+            if native == "codex",
+               let id = try await IndexedChat.conversation(cli: cli, session: session, block: block, pid: fg.pid,
+                                                           label: sessionLabel, cwd: fg.cwd, index: index) {
+                let resume = Self(command: [exe, "resume", id.uuidString.lowercased()], cwd: fg.cwd,
+                                  environment: invocation.home.map { ["CODEX_HOME=" + $0] } ?? [])
+                return .indexed(IndexedChat(id: id, sourcePID: fg.pid, sourceSession: session, sourceBlock: block,
+                                           sessionLabel: sessionLabel, indexURL: index, resume: resume))
             }
         }
         throw RexTerminalError("No exact resume command is available for this chat. Use ⌘Return to open its Rex pane.")

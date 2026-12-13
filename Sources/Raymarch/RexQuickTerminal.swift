@@ -171,7 +171,7 @@ final class RexQuickTerminal {
             let attachment: String
             let window: String
             switch chat {
-            case .parked(let indexed):
+            case .indexed(let indexed):
                 var match: View.Window?
                 for candidate in quick.windows where candidate.blocks.count == 1 {
                     let block = candidate.blocks[0].block_id
@@ -186,11 +186,8 @@ final class RexQuickTerminal {
                 if let match, await indexed.matchesParked(cli: cli, session: quick.session_id, block: match.blocks[0].block_id) {
                     attachment = match.blocks[0].block_id
                     window = match.window_id
-                } else if let previous = indexed.previousResume {
-                    // The previous temporary pane was dismissed. Reopen the verified thread in a fresh pane.
-                    (attachment, window) = try await resume(previous, in: quick, chats: [:])
                 } else {
-                    throw RexTerminalError("Couldn’t verify a running Quick Terminal pane for this conversation. Use ⌘Return to open its Rex pane.")
+                    (attachment, window) = try await resume(indexed.resume, in: quick, chats: [:])
                 }
             case .resume(let chat):
                 (attachment, window) = try await resume(chat, in: quick, chats: chats)

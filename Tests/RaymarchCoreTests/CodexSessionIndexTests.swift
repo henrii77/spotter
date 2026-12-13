@@ -21,6 +21,20 @@ import Testing
         #expect(try CodexSessionIndex.lookup("Work | elsewhere", sessionLabel: "spotter", in: index) == nil)
     }
 
+    @Test func folderCanDifferFromRexSession() throws {
+        let index = Data(entry(first, "Commit and push Spotter changes").utf8)
+        let title = "Commit and push Spotter changes | plate-ocr"
+        #expect(try CodexSessionIndex.lookup(title, sessionLabel: "iomni", cwd: "/projects/plate-ocr", in: index) == first)
+        #expect(try CodexSessionIndex.lookup(title, sessionLabel: "iomni", cwd: "/projects/other", in: index) == nil)
+    }
+
+    @Test func rejectsDuplicateFolderMatches() {
+        let index = Data((entry(first, "Work") + entry(second, "Work")).utf8)
+        #expect(throws: CodexSessionIndex.LookupError.ambiguous) {
+            try CodexSessionIndex.lookup("Work | plate-ocr", sessionLabel: "iomni", cwd: "/projects/plate-ocr", in: index)
+        }
+    }
+
     @Test func rejectsSharedTitle() {
         let index = Data((entry(first, "Work") + entry(second, "Work")).utf8)
         #expect(throws: CodexSessionIndex.LookupError.ambiguous) {
