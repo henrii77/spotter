@@ -69,7 +69,7 @@ struct AgentLabel {
 }
 
 /// The agents running in one app (Rex, Herdr) as the launcher shows them: rows of the root search or a
-/// list behind "<id>:agents", the ones that need you first, kept current while the launcher is open.
+/// dedicated agent search, kept current while the launcher is open.
 /// Enter on an agent opens a prompt over the agent's terminal as it is now, which fills the panel: type a message and Enter
 /// sends it to the agent, or with nothing typed, shows the agent in its app. ⌘↩ shows it in its app
 /// from either place; it is in the actions menu, not the footer. close_agent (⌘W), on an agent's row or over
@@ -109,7 +109,7 @@ final class AgentList<Agent: Sendable> {
     var interval = 2.0
     /// The same while the source is in a hurry.
     var quickInterval = 0.4
-    /// Agents are rows of the root search instead of a list behind "<id>:agents".
+    /// Include agents in the root search as well as the dedicated agent search.
     var inRoot = true
 
     private let host: ExtensionHost
@@ -149,6 +149,7 @@ final class AgentList<Agent: Sendable> {
     func sourceChanged() {
         let agents = source.merge(fetched ?? [])
         if fetched != nil || !agents.isEmpty { state = .loaded(Loaded(agents, label: source.label)) }
+        host.refresh(SearchScope.agents.modeName)
         host.refresh(modeName)
         if inRoot { host.refresh(AgentRows.rootMode) }
     }
@@ -199,11 +200,10 @@ final class AgentList<Agent: Sendable> {
         })
     }
 
-    var commands: [Command] {
-        inRoot ? [] : [Command(id: "agents", title: "agents", keepsOpen: true) { [unowned self] in
-            if case .failed = state { state = .loading }
-            openList()
-        }]
+    func searchAgents(_ query: String) -> PanelResults {
+        listNotice = nil
+        if !polling { polling = true; load() }
+        return mode.search(query)
     }
 
     /// Agents in the root search, kept current while the launcher is open: the ones matching what is
@@ -342,6 +342,7 @@ final class AgentList<Agent: Sendable> {
             fetched = agents
             let shown = source.merge(agents ?? [])
             state = agents == nil && shown.isEmpty ? .failed(source.stopped) : .loaded(Loaded(shown, label: source.label))
+            host.refresh(SearchScope.agents.modeName)
             host.refresh(modeName)
             if inRoot { host.refresh(AgentRows.rootMode) }
             // Keep the list current while it is open; the wait is in steps, so a hurry that starts in it cuts it short.

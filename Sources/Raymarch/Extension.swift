@@ -55,6 +55,11 @@ protocol LauncherExtension: AnyObject {
     func disable()
 }
 
+@MainActor
+protocol AgentSearchProvider: LauncherExtension {
+    func searchAgents(_ query: String) -> PanelResults
+}
+
 extension LauncherExtension {
     /// "<extension>:<name>", the id of one of its commands (or a row's symbol) in the config.
     static func qualified(_ name: String) -> String { "\(id):\(name)" }

@@ -5,7 +5,7 @@ import RaymarchCore
 /// are found by what they report to Rex (working, blocked, idle) or, for ones that report nothing, by
 /// the program's name.
 @MainActor
-final class RexExtension: LauncherExtension {
+final class RexExtension: AgentSearchProvider {
     static let id = "rex"
     private let host: ExtensionHost
     private var known: Set<String> = []
@@ -91,10 +91,7 @@ final class RexExtension: LauncherExtension {
     }
     private var rexApp: URL? { NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.superlogical.rex") }
 
-    var commands: [Command] {
-        [Command(id: "agents", title: "Agents", keepsOpen: true, defaultSymbol: "terminal",
-                 image: rexApp.map { NSWorkspace.shared.icon(forFile: $0.path) }) { [unowned self] in list.openList() }]
-    }
+    func searchAgents(_ query: String) -> PanelResults { list.searchAgents(query) }
 
     private var quickTerminal: RexQuickTerminal?
     private var openingSession = false

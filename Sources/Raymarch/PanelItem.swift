@@ -178,13 +178,14 @@ final class PanelResults {
 enum AppControl { case quit, forceQuit, restart }
 
 enum SearchScope: Int, CaseIterable {
-    case applications = 1, files, commands, all
+    case all = 0, applications, files, commands, agents
 
     var modeName: String {
         switch self {
         case .applications: "applications-only"
         case .files: FilesExtension.modeName
         case .commands: "commands-only"
+        case .agents: "agents-only"
         case .all: "apps"
         }
     }
@@ -194,6 +195,7 @@ enum SearchScope: Int, CaseIterable {
         case .applications: "Applications"
         case .files: "Files"
         case .commands: "Commands"
+        case .agents: "Agents"
         case .all: "All"
         }
     }

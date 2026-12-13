@@ -225,8 +225,6 @@ extension Config {
     "raymarch:pick_icon" = "photo.on.rectangle"
     "ai:self_modify" = "raymarch"
     "ai:close_self_modify" = "xmark.circle"
-    "rex:agents" = "sparkles"
-    "herdr:agents" = "sparkles"
     "brew:install" = "shippingbox"
     "brew:uninstall" = "trash"
     "brew:upgrade" = "arrow.triangle.2.circlepath"
@@ -357,7 +355,7 @@ extension Config {
     max_results = 8
     min_length = 2                       # characters typed before files are searched
 
-    # Rex: rex:agents lists the coding agents running in Rex's terminals, blocked ones first, and keeps
+    # Rex: Command-4 lists the coding agents running in Rex's terminals, blocked ones first, and keeps
     # the list current while open. Return resumes the selected chat in Quick Terminal;
     # Command-Return opens it in Rex. Agents without a reported status match by process name.
     [extensions.rex]
@@ -366,17 +364,17 @@ extension Config {
     cli = ""             # the rex command; empty = find it on the PATH or inside Rex.app
     refresh = 2          # seconds between updates while the list is open
     starting_refresh = 0.4 # the same while an agent Raymarch started is not yet at work in Rex; its row shows at once
-    in_root = true       # agents are rows at the top of the root search (only working ones until you type), also available in rex:agents
+    in_root = true       # agents are rows at the top of the root search (only working ones until you type)
     colors = true        # an agent's terminal shows in its own colors and styles; false = plain text
 
-    # Herdr: herdr:agents lists the coding agents running in Herdr, the ones that need you first. Enter on
+    # Herdr: Command-4 lists the coding agents running in Herdr, the ones that need you first. Enter on
     # one opens a prompt: type a message to send it, or press Enter on nothing to show the agent in Herdr.
     [extensions.herdr]
     enabled = false
     cli = ""             # herdr-core; empty = hc or herdr-core in ~/.local/bin, /opt/homebrew/bin or /usr/local/bin
     app_cli = ""         # herdr-app, which focuses the agent in the window; empty = found the same way
     refresh = 2          # seconds between updates while the list is open
-    in_root = true       # agents are rows at the top of the root search (only working ones until you type), in place of herdr:agents
+    in_root = true       # agents are rows at the top of the root search (only working ones until you type)
 
     [extensions.calculator]
     # Typed arithmetic such as 2 * (3 + 4) ^ 2 shows its answer as the first row; Enter copies it.

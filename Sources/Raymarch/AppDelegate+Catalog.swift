@@ -83,6 +83,17 @@ extension AppDelegate {
         let mode: PanelMode
         switch scope {
         case .all: mode = appsMode
+        case .agents:
+            let providers = activeExtensions.compactMap { $0 as? AgentSearchProvider }
+            guard !providers.isEmpty else {
+                panel.showStatus("Enable Rex or Herdr to search agents")
+                return
+            }
+            mode = PanelMode(name: scope.modeName, placeholder: "Search agents…") { query in
+                let lists = providers.map { $0.searchAgents(query) }.filter { !$0.isEmpty }
+                if let only = lists.first, lists.count == 1 { return only }
+                return PanelResults(lists.flatMap { list in (0..<list.count).map { list[$0] } })
+            } onClose: { [unowned self] in switchSearchScope(.all) }
         case .files:
             guard let files = activeExtensions.compactMap({ $0 as? FilesExtension }).first else {
                 panel.showStatus("File search is disabled")

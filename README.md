@@ -27,13 +27,13 @@ The default launcher shortcut is **Option–Space**. Type a name and press **Ret
 | Symbols | `symbols:emoji`, `symbols:unicode` | Find a character by name or code point. Press `Return` to paste or `⌘C` to copy. |
 | Clipboard | `clipboard:history`, `clipboard:typewrite` | Paste an earlier copy or type the clipboard as keystrokes. |
 | macOS | `macos:procs`, `macos:ports` | Find a process by CPU use or see which process owns a port. |
-| Rex | `rex:agents` | Search for an agent from the launcher or open Agents to browse live panes. Return resumes the selected conversation in Rex Quick Terminal using the agent’s own command. Esc or a click outside dismisses it. ⌘Return opens the session in the main Rex window. |
+| Rex | ⌘4 | Search for an agent from the launcher or press ⌘4 to browse live panes. Return resumes the selected conversation in Rex Quick Terminal using the agent’s own command. Esc or a click outside dismisses it. ⌘Return opens the session in the main Rex window. |
 | Devices | `bluetooth:devices`, `wifi:join` | Connect a paired or nearby Bluetooth device, or join a Wi-Fi network. |
 | App removal | `[extensions.uninstall]` | Select an app and press `⌘X`. Review its files before removal. For a Homebrew cask, Spotter also runs `brew uninstall --zap --force`. |
 | Semantic search | `[extensions.semantic]`, `dictionary:reverse` | Find an app, command, or word by meaning. Both need a local embeddings server. For reverse lookup, set `reverse = true` in `[extensions.dictionary]`. |
 | Transcription | `transcribe:record`, `transcribe:history`, `transcribe:models` | Dictate on device, browse past transcripts, or check model downloads. |
 
-**Search shortcuts.** In the launcher, ⌘1 searches applications, ⌘2 searches files and folders, ⌘3 searches commands, and ⌘4 returns to all results. Switching keeps the text you have typed.
+**Search shortcuts.** In the launcher, ⌘1 searches applications, ⌘2 searches files and folders, ⌘3 searches commands, and ⌘4 searches agents. Switching keeps the text you have typed.
 
 **File search.** General search and the files-only scope (⌘2) share a local filename index. The first crawl runs in the background and publishes results as folders finish. Later launches can query the saved index immediately while Spotter reconciles changes. Configure the folders and exclusions under `[extensions.files]`. Spotter indexes names, paths and filesystem metadata.
 

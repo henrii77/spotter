@@ -4,7 +4,7 @@ import RaymarchCore
 /// The coding agents running in Herdr's terminals (herdr-core, `hc`), listed and messaged as `AgentList`
 /// describes.
 @MainActor
-final class HerdrExtension: LauncherExtension {
+final class HerdrExtension: AgentSearchProvider {
     static let id = "herdr"
     private let host: ExtensionHost
     private var cliSetting = "", appCLISetting = ""
@@ -47,7 +47,8 @@ final class HerdrExtension: LauncherExtension {
 
     func panelDidClose() { list.stop() }
     func disable() { list.stop() }
-    var commands: [Command] { list.commands }
+    func searchAgents(_ query: String) -> PanelResults { list.searchAgents(query) }
+
     func lead(for query: String) -> [PanelItem] { list.lead(for: query) }
     func last(for query: String) -> [PanelItem] { list.last(for: query) }
 

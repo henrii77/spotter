@@ -80,7 +80,5 @@ public enum CommandDescriptions {
 
         "spotify:play_pause": "Play or pause the music in Spotify; toggle playback",
         "steam:games": "Search and start the installed Steam games; play a game",
-        "rex:agents": "Show the AI coding agents running in Rex terminals",
-        "herdr:agents": "Show the AI coding agents running in Herdr terminals",
     ]
 }
