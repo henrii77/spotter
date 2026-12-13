@@ -114,7 +114,10 @@ final class RexExtension: AgentSearchProvider {
                     let quick = RexQuickTerminal(cli: cli)
                     quickTerminal = quick
                     let chat = try await RexChatResume.resolve(cli: cli, session: pane.sessionID, block: pane.blockID, agent: live.app, sessionLabel: pane.sessionLabel)
-                    try await quick.present(chat: chat, previous: previous) { [self] in await markReviewed(live, cli: cli) }
+                    try await quick.present(chat: chat, previous: previous) { [self] in
+                        chat.rememberConversation(for: pane.blockID)
+                        markReviewed(live)
+                    }
                     return
                 }
                 _ = try await NSWorkspace.shared.openApplication(at: rexApp, configuration: .init())
@@ -146,7 +149,7 @@ final class RexExtension: AgentSearchProvider {
                       await Self.rex(cli, ["focus", "-s", pane.sessionID, pane.blockID]).ok else {
                     throw RexTerminalError("Agent is no longer running")
                 }
-                await markReviewed(live, cli: cli)
+                markReviewed(live)
             } catch {
                 let alert = NSAlert()
                 alert.messageText = "Couldn’t open the Rex pane"
@@ -155,18 +158,11 @@ final class RexExtension: AgentSearchProvider {
             }
         }
     }
-    private func markReviewed(_ agent: RexAgents.Agent, cli: String) async {
-        if let report = agent.completionID {
-            reviewed[agent.terminal.blockID] = report
-            UserDefaults.standard.set(reviewed, forKey: "rexReviewedCompletions")
-            list.sourceChanged()
-        }
-        // Quick Terminal shows a resumed chat in another block. Acknowledge the source pane.
-        let pane = agent.terminal
-        guard let client = await Self.appClient(cli) else { return }
-        let result = await Self.rex(cli, ["-C", client, "do", "client.tab.unread",
-                                          "window_id=\(pane.windowID)", "block_id=\(pane.blockID)", "unread=false"])
-        if !result.ok { NSLog("Spotter: Rex could not mark the opened agent pane as read") }
+    private func markReviewed(_ agent: RexAgents.Agent) {
+        guard let report = agent.completionID else { return }
+        reviewed[agent.terminal.blockID] = report
+        UserDefaults.standard.set(reviewed, forKey: "rexReviewedCompletions")
+        list.sourceChanged()
     }
 
     func lead(for query: String) -> [PanelItem] { list.lead(for: query) }

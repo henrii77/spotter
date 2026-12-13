@@ -66,7 +66,13 @@ final class RexQuickTerminal {
             guard restored.windows.first(where: { $0.window_id == swap.temporaryWindow })?.blocks.map(\.block_id) == [swap.attachment] else {
                 throw RexTerminalError("The Quick Terminal layout changed. Spotter left its panes open.")
             }
-            if swap.keepChat != true { _ = try await rex(["block", "close", "-s", swap.session, swap.attachment]) }
+            if swap.keepChat != true {
+                _ = try await rex(["block", "close", "-s", swap.session, swap.attachment])
+            }
+        }
+        if swap.keepChat != true {
+            let remaining = Self.chatBlocks.filter { $0.value != swap.attachment }
+            UserDefaults.standard.set(remaining, forKey: "RexQuickTerminalChatBlocks")
         }
         UserDefaults.standard.removeObject(forKey: journal)
     }
@@ -134,11 +140,20 @@ final class RexQuickTerminal {
             guard reply.ok, let created = try? JSONDecoder().decode(Created.self, from: reply.data), let id = created.block_ids.first else {
                 throw RexTerminalError("Rex couldn’t start this agent’s resume command.")
             }
-            var chats = chats
+            var chats = Self.chatBlocks
             chats[chat.key] = id
             UserDefaults.standard.set(chats, forKey: "RexQuickTerminalChatBlocks")
             return (id, created.window_id)
         }
+    }
+
+    private func showAttachment(_ attachment: String, window: String, original: String, in quick: View) async throws {
+        guard attachment != original else { return }
+        let borrowed = quick.windows.contains { $0.window_id == window }
+        let swap = Swap(session: quick.session_id, original: original, attachment: attachment,
+                        temporaryWindow: window, keepChat: borrowed)
+        UserDefaults.standard.set(try JSONEncoder().encode(swap), forKey: journal)
+        _ = try await rex(["swap", "-s", quick.session_id, original, attachment])
     }
 
     func present(chat: RexChatResume.Target, previous: NSRunningApplication?, onPresented: () async -> Void = {}) async throws {
@@ -165,23 +180,27 @@ final class RexQuickTerminal {
                 var match: View.Window?
                 for candidate in quick.windows where candidate.blocks.count == 1 {
                     let block = candidate.blocks[0].block_id
-                    guard block != original, chats.values.contains(block),
+                    guard chats.values.contains(block),
                           await indexed.matchesParked(cli: cli, session: quick.session_id, block: block) else { continue }
                     match = candidate
                     break
                 }
-                guard let match, await indexed.sourceStillMatches(cli: cli),
-                      await indexed.matchesParked(cli: cli, session: quick.session_id, block: match.blocks[0].block_id) else {
+                guard await indexed.sourceStillMatches(cli: cli) else {
+                    throw RexTerminalError("The selected conversation changed. Select its agent again.")
+                }
+                if let match, await indexed.matchesParked(cli: cli, session: quick.session_id, block: match.blocks[0].block_id) {
+                    attachment = match.blocks[0].block_id
+                    window = match.window_id
+                } else if let previous = indexed.previousResume {
+                    // The previous temporary pane was dismissed. Reopen the verified thread in a fresh pane.
+                    (attachment, window) = try await resume(previous, in: quick, chats: [:])
+                } else {
                     throw RexTerminalError("Couldn’t verify a running Quick Terminal pane for this conversation. Use ⌘Return to open its Rex pane.")
                 }
-                attachment = match.blocks[0].block_id
-                window = match.window_id
             case .resume(let chat):
                 (attachment, window) = try await resume(chat, in: quick, chats: chats)
             }
-            let swap = Swap(session: quick.session_id, original: original, attachment: attachment, temporaryWindow: window, keepChat: true)
-            UserDefaults.standard.set(try JSONEncoder().encode(swap), forKey: journal)
-            _ = try await rex(["swap", "-s", quick.session_id, original, attachment])
+            try await showAttachment(attachment, window: window, original: original, in: quick)
             if !dismissed, windows()[panelID] != nil { await onPresented() }
             while !dismissed && windows()[panelID] != nil { try await Task.sleep(for: .milliseconds(100)) }
         } catch { failure = error }

@@ -53,6 +53,22 @@ struct RexChatResume {
     enum Target {
         case resume(RexChatResume)
         case parked(IndexedChat)
+
+        // A temporary pane goes away on Escape. Retain only the last verified thread ID for its source.
+        func rememberConversation(for block: String) {
+            let id: UUID
+            switch self {
+            case .parked(let indexed): id = indexed.id
+            case .resume(let chat):
+                guard let program = chat.command.first, URL(fileURLWithPath: program).lastPathComponent == "codex",
+                      let pair = zip(chat.command, chat.command.dropFirst()).first(where: { $0.0 == "resume" }),
+                      let thread = UUID(uuidString: pair.1) else { return }
+                id = thread
+            }
+            var known = UserDefaults.standard.dictionary(forKey: "RexViewedCodexThreads") as? [String: String] ?? [:]
+            known[block] = id.uuidString
+            UserDefaults.standard.set(known, forKey: "RexViewedCodexThreads")
+        }
     }
 
     struct IndexedChat {
@@ -60,6 +76,7 @@ struct RexChatResume {
         let sourcePID: Int32
         let sourceSession, sourceBlock, sessionLabel: String
         let indexURL: URL
+        let previousResume: RexChatResume?
 
         private struct Title: Decodable {
             struct Owner: Decodable { let pid: Int32 }
@@ -168,8 +185,13 @@ struct RexChatResume {
             let index = home.appendingPathComponent("session_index.jsonl")
             if let id = try await IndexedChat.conversation(cli: cli, session: session, block: block, pid: fg.pid,
                                                            label: sessionLabel, index: index) {
+                let known = UserDefaults.standard.dictionary(forKey: "RexViewedCodexThreads") as? [String: String]
+                let previousResume = native == "codex" && known?[block] == id.uuidString
+                    ? Self(command: [exe, "resume", id.uuidString.lowercased()], cwd: fg.cwd,
+                           environment: invocation.home.map { ["CODEX_HOME=" + $0] } ?? [])
+                    : nil
                 return .parked(IndexedChat(id: id, sourcePID: fg.pid, sourceSession: session, sourceBlock: block,
-                                          sessionLabel: sessionLabel, indexURL: index))
+                                          sessionLabel: sessionLabel, indexURL: index, previousResume: previousResume))
             }
         }
         throw RexTerminalError("No exact resume command is available for this chat. Use ⌘Return to open its Rex pane.")
