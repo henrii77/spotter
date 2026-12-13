@@ -125,7 +125,9 @@ extension AppDelegate {
             }
             rootFound = found
             rootExtra = []
-            var lead = activeExtensions.flatMap { $0.lead(for: q) }
+            let leadingRows = activeExtensions.flatMap { $0.lead(for: q) }
+            let firstAgents = leadingRows.filter(\.isAgent)
+            var lead = leadingRows.filter { !$0.isAgent }
             let useAliases = config.search.linkAliases
             // "alias address" gives the address an alias when it is saved.
             let aliased = lead.isEmpty && useAliases ? SavedLinks.aliased(from: q) : nil
@@ -141,9 +143,21 @@ extension AppDelegate {
             let saved = blank ? [] : links.matching(q, aliases: useAliases).filter { $0 != first }.compactMap { link in
                 URL(string: link).map { urlItem($0, saved: true) }
             }
-            let trail = blank ? [] : saved + activeExtensions.flatMap { $0.trail(for: q) } + activeExtensions.flatMap { $0.last(for: q) }
-                + fallbackRows(catalog, typed: q, except: found)
-            return PanelResults(count: lead.count + found.count + trail.count) { [unowned self] i in
+            let lastRows = blank ? [] : activeExtensions.flatMap { $0.last(for: q) }
+            let lastAgents = lastRows.filter(\.isAgent)
+            let trail = blank ? [] : saved + activeExtensions.flatMap { $0.trail(for: q) }
+                + lastRows.filter { !$0.isAgent } + fallbackRows(catalog, typed: q, except: found)
+            let suggestionCount = lead.count + found.count + trail.count
+            var groups: [(start: Int, title: String)] = []
+            if !firstAgents.isEmpty { groups.append((0, "Active Agents")) }
+            if suggestionCount > 0 && (!firstAgents.isEmpty || !lastAgents.isEmpty) {
+                groups.append((firstAgents.count, "Suggestions"))
+            }
+            if !lastAgents.isEmpty { groups.append((firstAgents.count + suggestionCount, "Active Agents")) }
+            return PanelResults(count: firstAgents.count + suggestionCount + lastAgents.count, groups: groups) { [unowned self] index in
+                if index < firstAgents.count { return firstAgents[index] }
+                let i = index - firstAgents.count
+                if i >= suggestionCount { return lastAgents[i - suggestionCount] }
                 if i < lead.count { return lead[i] }
                 if i >= lead.count + found.count { return trail[i - lead.count - found.count] }
                 let hit = found[i - lead.count]

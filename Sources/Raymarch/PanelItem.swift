@@ -60,7 +60,8 @@ struct PanelItem {
     var isRunning: () -> Bool = { false }
     /// Show a spinner instead of the icon.
     var busy = false
-    /// A coding agent at work: the title in the working color after a turning ring, as Herdr shows it.
+    var isAgent = false
+    /// A working row uses a turning ring and the working title color.
     var working = false
     /// An agent ai:self_modify started: its title and ring in the self_modify color instead.
     var selfModify = false

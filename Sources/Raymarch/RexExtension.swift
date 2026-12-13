@@ -11,14 +11,20 @@ final class RexExtension: LauncherExtension {
     private var known: Set<String> = []
     private var cliSetting = ""
     private var colors = true
+    private var reviewed = UserDefaults.standard.dictionary(forKey: "rexReviewedCompletions") as? [String: String] ?? [:]
     private let home = NSHomeDirectory()
 
     private lazy var list = AgentList<RexAgents.Agent>(host: host, source: .init(
         name: "Rex", id: Self.id,
         missing: "Rex's command-line tool wasn't found; set extensions.rex.cli", stopped: "Rex isn't running",
         // What the agent is doing, from the title it gave its terminal, and where.
-        label: { a in
+        label: { [unowned self] a in
             var l = AgentLabel(title: a.title ?? a.app, dir: a.cwd.map { AgentRows.folder($0) } ?? a.terminal.sessionLabel, app: a.app, status: a.state, place: a.terminal.sessionLabel)
+            let app = a.app.lowercased()
+            if let report = a.completionID, reviewed[a.terminal.blockID] != report,
+               known.contains(where: { app == $0 || app.hasPrefix($0 + "-") }) {
+                l.finished = a.title ?? a.message ?? a.app
+            }
             // One just asked for has its task as its title, and its color from the first moment.
             if let p = SelfModifyWatch.shared.pending(pane: a.terminal.blockID) {
                 l.selfModify = !p.home
@@ -34,7 +40,7 @@ final class RexExtension: LauncherExtension {
             return { await Self.agents(cli, known: known) }
         },
         send: { [unowned self] in send($0, to: $1.terminal) },
-        show: { [unowned self] in show($0.terminal) },
+        show: { [unowned self] in openAgent($0, floating: false) },
         read: { [unowned self] a in
             guard let cli else { return nil }
             let colors = colors
@@ -49,10 +55,12 @@ final class RexExtension: LauncherExtension {
         merge: { fetched in
             let w = SelfModifyWatch.shared
             w.prunePending(Swift.Dictionary(fetched.map { ($0.terminal.blockID, $0.state) }, uniquingKeysWith: { a, _ in a }))
-            let starting = w.pending.map(\.agent), panes = Set(starting.map(\.terminal.blockID))
-            return starting + fetched.filter { !panes.contains($0.terminal.blockID) }
+            return fetched
         },
-        hurry: { !SelfModifyWatch.shared.pending.isEmpty }))
+        hurry: { !SelfModifyWatch.shared.pending.isEmpty },
+        paneID: { $0.terminal.blockID },
+        openTerminal: { [unowned self] in openAgent($0, floating: true, previous: $1) },
+        emptyMessage: "No live Rex agents"))
 
     init(host: ExtensionHost) { self.host = host }
 
@@ -76,11 +84,93 @@ final class RexExtension: LauncherExtension {
     func panelDidClose() { list.stop() }
     func disable() {
         list.stop()
+        quickTerminal?.dismiss()
         SelfModifyWatch.shared.fetch = nil
         SelfModifyWatch.shared.showAgent = nil
         SelfModifyWatch.shared.pendingChanged = {}
     }
-    var commands: [Command] { list.commands }
+    private var rexApp: URL? { NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.superlogical.rex") }
+
+    var commands: [Command] {
+        [Command(id: "agents", title: "Agents", keepsOpen: true, defaultSymbol: "terminal",
+                 image: rexApp.map { NSWorkspace.shared.icon(forFile: $0.path) }) { [unowned self] in list.openList() }]
+    }
+
+    private var quickTerminal: RexQuickTerminal?
+    private var openingSession = false
+
+    private func openAgent(_ agent: RexAgents.Agent, floating: Bool, previous: NSRunningApplication? = nil) {
+        guard !openingSession, let cli, let rexApp else { return }
+        openingSession = true
+        Task {
+            defer { openingSession = false; quickTerminal = nil }
+            do {
+                let t = agent.terminal
+                guard let live = await Self.agents(cli, known: known, only: [t.blockID])?.first,
+                      live.app == agent.app else {
+                    list.openList(notice: "Agent is no longer running")
+                    return
+                }
+                let pane = live.terminal
+                if floating {
+                    let quick = RexQuickTerminal(cli: cli)
+                    quickTerminal = quick
+                    let chat = try await RexChatResume.resolve(cli: cli, session: pane.sessionID, block: pane.blockID, agent: live.app)
+                    try await quick.present(chat: chat, previous: previous) { [self] in await markReviewed(live, cli: cli) }
+                    return
+                }
+                _ = try await NSWorkspace.shared.openApplication(at: rexApp, configuration: .init())
+                var selected = false
+                if let client = await Self.appClient(cli) {
+                    selected = await Self.rex(cli, ["-C", client, "do", "session.select", "session_id=\(pane.sessionID)", "window_id=\(pane.windowID)"]).ok
+                }
+                if !selected {
+                    // Rex also publishes a native Apple Events “show” command for local apps.
+                    guard PermissionSession.shared.automation("com.superlogical.rex") else { return }
+                    let script = """
+                    on run argv
+                        set suffixID to "/" & (item 1 of argv)
+                        tell application id "com.superlogical.rex"
+                            repeat with candidate in (get every session)
+                                if (remote of candidate is false) and ((id of candidate) ends with suffixID) then
+                                    show candidate
+                                    return
+                                end if
+                            end repeat
+                            error "The selected Rex session is no longer available."
+                        end tell
+                    end run
+                    """
+                    let reply = await Subprocess.run("/usr/bin/osascript", ["-e", script, pane.sessionID], errors: true)
+                    guard reply.ok else { throw RexTerminalError("Couldn’t show the selected session. Check Rex’s Remote Control or Spotter’s Automation access.") }
+                }
+                guard await Self.rex(cli, ["window", "focus", "-s", pane.sessionID, pane.windowID]).ok,
+                      await Self.rex(cli, ["focus", "-s", pane.sessionID, pane.blockID]).ok else {
+                    throw RexTerminalError("Agent is no longer running")
+                }
+                await markReviewed(live, cli: cli)
+            } catch {
+                let alert = NSAlert()
+                alert.messageText = "Couldn’t open the Rex pane"
+                alert.informativeText = error.localizedDescription
+                alert.runModal()
+            }
+        }
+    }
+    private func markReviewed(_ agent: RexAgents.Agent, cli: String) async {
+        if let report = agent.completionID {
+            reviewed[agent.terminal.blockID] = report
+            UserDefaults.standard.set(reviewed, forKey: "rexReviewedCompletions")
+            list.sourceChanged()
+        }
+        // Quick Terminal shows a resumed chat in another block. Acknowledge the source pane.
+        let pane = agent.terminal
+        guard let client = await Self.appClient(cli) else { return }
+        let result = await Self.rex(cli, ["-C", client, "do", "client.tab.unread",
+                                          "window_id=\(pane.windowID)", "block_id=\(pane.blockID)", "unread=false"])
+        if !result.ok { NSLog("Spotter: Rex could not mark the opened agent pane as read") }
+    }
+
     func lead(for query: String) -> [PanelItem] { list.lead(for: query) }
     func last(for query: String) -> [PanelItem] { list.last(for: query) }
 
@@ -131,10 +221,11 @@ final class RexExtension: LauncherExtension {
         let list = await rex(cli, ["api", "call", "session.list"])
         guard list.ok else { return nil }
         let sessions = RexAgents.sessions(list: list.data)
+        let resumed = Set(RexQuickTerminal.chatBlocks.values)
         let terminals = await withTaskGroup(of: [RexAgents.Terminal].self) { group in
             for s in sessions { group.addTask { RexAgents.terminals(view: await rex(cli, ["api", "call", "-s", s, "session.view"]).data) } }
             return await group.reduce(into: []) { $0 += $1 }
-        }.filter { only?.contains($0.blockID) ?? true }
+        }.filter { !resumed.contains($0.blockID) && (only?.contains($0.blockID) ?? true) }
         @Sendable func call(_ t: RexAgents.Terminal, _ method: String) async -> Data? {
             let args = #"{"block_id":"\#(t.blockID)","method":"\#(method)"}"#
             let r = await rex(cli, ["api", "call", "-s", t.sessionID, "block.method", args])

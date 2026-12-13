@@ -110,5 +110,6 @@ struct ExtensionHost {
     /// under way already lists by name, or that is not in the catalog, gets no row.
     let catalogRows: (_ keys: [String], _ limit: Int) -> [PanelItem]
     /// The launcher's look under [appearance], for an extension that draws outside the launcher.
+    var previousApplication: () -> NSRunningApplication? = { nil }
     let appearance: () -> Config.Appearance
 }

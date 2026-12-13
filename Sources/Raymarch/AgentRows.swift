@@ -24,6 +24,7 @@ enum AgentRows {
         var item = PanelItem(title: finished.map { "\($0) · look at it?" } ?? title, iconPath: nil,
                              symbol: finished == nil ? symbol(status) : "bell.badge", image: HarnessLogo.image(for: harness),
                              kind: dir.isEmpty ? nil : ItemKind(label: AgentTitle.shortFolder(dir, limit: folderLimit)), keepsOpen: true, action: action)
+        item.isAgent = true
         item.working = finished == nil && isWorking(status)
         item.selfModify = selfModify
         item.finishedAgent = finished != nil
@@ -51,7 +52,7 @@ enum AgentRows {
 
 /// How one agent reads in the launcher, whichever app runs it.
 struct AgentLabel {
-    /// What it is doing: its row's title. A search matches it and `dir`.
+    /// What it is doing: its row's title. A search also matches the harness and folder.
     let title: String
     /// The folder it runs in, shown on the right of its row; another name for the place when the folder is not known.
     let dir: String
@@ -99,6 +100,9 @@ final class AgentList<Agent: Sendable> {
         var merge: ([Agent]) -> [Agent] = { $0 }
         /// An agent is starting: fetch every `quickInterval` until a fetch reports it.
         var hurry: () -> Bool = { false }
+        var paneID: ((Agent) -> String)?
+        var openTerminal: ((Agent, NSRunningApplication?) -> Void)?
+        var emptyMessage: String?
     }
 
     /// Seconds between fetches while the launcher shows the agents.
@@ -120,7 +124,7 @@ final class AgentList<Agent: Sendable> {
         init(_ agents: [Agent], label: (Agent) -> AgentLabel) {
             self.agents = agents
             labels = agents.map(label)
-            index = SearchIndex(names: labels.map { $0.dir.isEmpty ? $0.title : $0.title + " " + $0.dir })
+            index = SearchIndex(names: labels.map { [$0.title, $0.app, $0.dir, $0.place, $0.finished ?? ""].joined(separator: " ") })
         }
     }
     private enum State {
@@ -231,8 +235,19 @@ final class AgentList<Agent: Sendable> {
         return shown.map { item(found, $0) }
     }
 
+    private var listNotice: String?
     private var mode: PanelMode {
         PanelMode(name: modeName, placeholder: "search agents", search: { [unowned self] q in
+            if let listNotice, q.isEmpty {
+                let notice = PanelItem(title: listNotice, iconPath: nil, symbol: "info.circle", keepsOpen: true) {}
+                if case .loaded(let found) = state {
+                    let ids = source.paneID.map { id in ["notice"] + found.agents.map(id) }
+                    return PanelResults(count: 1 + found.agents.count, selectionIDs: ids) { [unowned self] i in
+                        i == 0 ? notice : item(found, i - 1)
+                    }
+                }
+                return PanelResults([notice])
+            }
             switch state {
             case .loading:
                 return PanelResults([PanelItem(title: "Looking for agents…", iconPath: nil, keepsOpen: true, busy: true) {}])
@@ -240,10 +255,11 @@ final class AgentList<Agent: Sendable> {
                 return PanelResults([PanelItem(title: message, iconPath: nil, symbol: "xmark.octagon", keepsOpen: true) {}])
             case .loaded(let found):
                 guard !found.agents.isEmpty else {
-                    return PanelResults([PanelItem(title: "No agents running in \(source.name)", iconPath: nil, symbol: "moon.zzz", keepsOpen: true) {}])
+                    return PanelResults([PanelItem(title: source.emptyMessage ?? "No agents running in \(source.name)", iconPath: nil, symbol: "moon.zzz", keepsOpen: true) {}])
                 }
                 let shown = q.trimmingCharacters(in: .whitespaces).isEmpty ? Array(found.agents.indices) : found.index.rank(q)
-                return PanelResults(count: shown.count) { [unowned self] i in item(found, shown[i]) }
+                let ids = source.paneID.map { id in shown.map { id(found.agents[$0]) } }
+                return PanelResults(count: shown.count, selectionIDs: ids) { [unowned self] i in item(found, shown[i]) }
             }
         }, onClose: { [unowned self] in
             polling = false
@@ -253,12 +269,19 @@ final class AgentList<Agent: Sendable> {
 
     private func item(_ found: Loaded, _ i: Int) -> PanelItem {
         let agent = found.agents[i], label = found.labels[i]
+        let previous = source.openTerminal == nil ? nil : host.previousApplication()
         var row = AgentRows.item(title: label.title, harness: label.app, status: label.status, dir: label.dir, selfModify: label.selfModify,
                                  finished: label.finished, openInApp: openInApp(agent)) { [unowned self] in
             source.opened(agent)
             polling = false
+            if let open = source.openTerminal { open(agent, previous); return }
             host.present(messageMode(agent, label), "")
             watchOutput(agent)
+        }
+        if let id = source.paneID?(agent) {
+            row.keepsOpen = false
+            row.restoresFocus = false
+            row.sourceLabel = [label.title == label.app ? "" : label.app, label.place, String(id.suffix(6))].filter { !$0.isEmpty }.joined(separator: " · ")
         }
         row.closeAgent = closeAgent(agent)
         return row
@@ -301,7 +324,8 @@ final class AgentList<Agent: Sendable> {
         if inRoot { host.root("") } else { openList() }
     }
 
-    private func openList() {
+    func openList(notice: String? = nil) {
+        listNotice = notice
         polling = true
         load()
         host.present(mode, "")

@@ -358,16 +358,15 @@ extension Config {
     min_length = 2                       # characters typed before files are searched
 
     # Rex: rex:agents lists the coding agents running in Rex's terminals, blocked ones first, and keeps
-    # the list current while open. Enter on an agent opens a prompt: type a message to send it, or with
-    # nothing typed, Enter shows the agent in Rex. Agents that report their status to Rex
-    # are always found; ones that don't are found by the program names under agents.
+    # the list current while open. Return resumes the selected chat in Quick Terminal;
+    # Command-Return opens it in Rex. Agents without a reported status match by process name.
     [extensions.rex]
     enabled = false
     agents = ["claude", "codex", "gemini", "opencode", "aider", "amp", "cursor-agent", "goose", "crush"]
     cli = ""             # the rex command; empty = find it on the PATH or inside Rex.app
     refresh = 2          # seconds between updates while the list is open
     starting_refresh = 0.4 # the same while an agent Raymarch started is not yet at work in Rex; its row shows at once
-    in_root = true       # agents are rows at the top of the root search (only working ones until you type), in place of rex:agents
+    in_root = true       # agents are rows at the top of the root search (only working ones until you type), also available in rex:agents
     colors = true        # an agent's terminal shows in its own colors and styles; false = plain text
 
     # Herdr: herdr:agents lists the coding agents running in Herdr, the ones that need you first. Enter on

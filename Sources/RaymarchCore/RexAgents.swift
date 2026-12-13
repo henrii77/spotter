@@ -23,6 +23,8 @@ public enum RexAgents {
         public var title: String? = nil
         /// The last line it reported about its status (Rex's `msg`); nil when it reported none.
         public var message: String? = nil
+        /// Timestamp of the unread result reported by Rex (OSC 7501).
+        public var completionID: String? = nil
     }
 
     /// The terminals in a session.view reply.
@@ -67,7 +69,7 @@ public enum RexAgents {
             return ClaudeSessions.shared.title(pid: pid)
         }
         let s = status.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
-        // The newest record a program still running made.
+        // Completion records can survive the reporting process.
         let records = (s?["records"] as? [[String: Any]] ?? []).sorted {
             ($0["updated_at"] as? String ?? "") > ($1["updated_at"] as? String ?? "")
         }
@@ -75,7 +77,10 @@ public enum RexAgents {
             let app = r["effective_app"] as? String ?? r["app"] as? String ?? (r["owner"] as? [String: Any])?["name"] as? String ?? "agent"
             let message = records.lazy.compactMap { ($0["msg"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) }
                 .first { !$0.isEmpty }
-            return Agent(terminal: terminal, app: app, state: state, cwd: cwd, title: titled(app), message: message)
+            let completion = state == "done" || state == "error"
+            return Agent(terminal: terminal, app: app, state: state, cwd: cwd,
+                         title: titled(app) ?? r["title"] as? String, message: message,
+                         completionID: completion ? r["updated_at"] as? String : nil)
         }
         if let name = foreground?["name"] as? String, known.contains(name.lowercased()) {
             return Agent(terminal: terminal, app: name, state: "running", cwd: cwd, title: titled(name))

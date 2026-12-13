@@ -3,6 +3,7 @@ import RaymarchCore
 
 extension AppDelegate {
     func applyExtensions() {
+        AgentRows.typedLast = config.search.agentsLast
         activeExtensions = allExtensions.filter { ext in
             let id = type(of: ext).id
             guard let settings = config.extensions[id], settings.enabled else { return false }
@@ -23,7 +24,6 @@ extension AppDelegate {
     func applyConfig() {
         panel.apply(config: config)
         LoginItem.sync(enabled: config.launchAtLogin)
-        AgentRows.typedLast = config.search.agentsLast
         AgentRows.folderLimit = config.search.agentFolder
         Fuzzy.anyWordOrder = config.search.anyWordOrder
         colorPicker.apply(config.colorPicker)

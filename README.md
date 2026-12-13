@@ -27,6 +27,7 @@ The default launcher shortcut is **Option–Space**. Type a name and press **Ret
 | Symbols | `symbols:emoji`, `symbols:unicode` | Find a character by name or code point. Press `Return` to paste or `⌘C` to copy. |
 | Clipboard | `clipboard:history`, `clipboard:typewrite` | Paste an earlier copy or type the clipboard as keystrokes. |
 | macOS | `macos:procs`, `macos:ports` | Find a process by CPU use or see which process owns a port. |
+| Rex | `rex:agents` | Search for an agent from the launcher or open Agents to browse live panes. Return resumes the selected conversation in Rex Quick Terminal using the agent’s own command. Esc or a click outside dismisses it. ⌘Return opens the session in the main Rex window. |
 | Devices | `bluetooth:devices`, `wifi:join` | Connect a paired or nearby Bluetooth device, or join a Wi-Fi network. |
 | App removal | `[extensions.uninstall]` | Select an app and press `⌘X`. Review its files before removal. For a Homebrew cask, Spotter also runs `brew uninstall --zap --force`. |
 | Semantic search | `[extensions.semantic]`, `dictionary:reverse` | Find an app, command, or word by meaning. Both need a local embeddings server. For reverse lookup, set `reverse = true` in `[extensions.dictionary]`. |

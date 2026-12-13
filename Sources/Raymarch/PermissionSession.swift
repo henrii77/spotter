@@ -192,7 +192,7 @@ final class PermissionSession {
 
     func ready(for id: String) -> Bool {
         switch id {
-        case "clipboard:typewrite", "menu_bar:search", "transcribe:paste_last": return accessibility()
+        case "clipboard:typewrite", "menu_bar:search": return accessibility()
         case "screenshot:screen", "screenshot:ocr", "screenshot:area": return screenCapture()
         case "transcribe:record", "transcribe:record_send": return microphone()
         case "spotify:play_pause": return automation("com.spotify.client")

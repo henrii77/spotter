@@ -69,6 +69,10 @@ extension AppDelegate {
             NSLog("raymarch: grant Accessibility permission to paste; the entry was only copied")
             return
         }
+        Self.sendPasteShortcut()
+    }
+
+    static func sendPasteShortcut() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
             let src = CGEventSource(stateID: .combinedSessionState)
             for down in [true, false] {
