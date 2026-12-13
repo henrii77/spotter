@@ -62,6 +62,8 @@ struct AgentLabel {
     let status: String
     /// Where it runs, for the message prompt: "message claude in <place>".
     let place: String
+    /// Quick Terminal copies are searchable in the Agents list without duplicating general results.
+    var includeInRoot = true
     /// Started by ai:self_modify.
     var selfModify = false
     /// A self_modify agent's change, once it finished and until you open it.
@@ -232,7 +234,7 @@ final class AgentList<Agent: Sendable> {
             ? found.labels.indices.filter { found.labels[$0].finished != nil }
                 + found.labels.indices.filter { found.labels[$0].finished == nil && AgentRows.isWorking(found.labels[$0].status) }
             : found.index.rank(query)
-        return shown.map { item(found, $0) }
+        return shown.filter { found.labels[$0].includeInRoot }.map { item(found, $0) }
     }
 
     private var listNotice: String?

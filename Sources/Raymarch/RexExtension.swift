@@ -20,6 +20,7 @@ final class RexExtension: AgentSearchProvider {
         // What the agent is doing, from the title it gave its terminal, and where.
         label: { [unowned self] a in
             var l = AgentLabel(title: a.title ?? a.app, dir: a.cwd.map { AgentRows.folder($0) } ?? a.terminal.sessionLabel, app: a.app, status: a.state, place: a.terminal.sessionLabel)
+            l.includeInRoot = !RexQuickTerminal.chatBlocks.values.contains(a.terminal.blockID)
             let app = a.app.lowercased()
             if let report = a.completionID, reviewed[a.terminal.blockID] != report,
                known.contains(where: { app == $0 || app.hasPrefix($0 + "-") }) {
@@ -218,11 +219,10 @@ final class RexExtension: AgentSearchProvider {
         let list = await rex(cli, ["api", "call", "session.list"])
         guard list.ok else { return nil }
         let sessions = RexAgents.sessions(list: list.data)
-        let resumed = Set(RexQuickTerminal.chatBlocks.values)
         let terminals = await withTaskGroup(of: [RexAgents.Terminal].self) { group in
             for s in sessions { group.addTask { RexAgents.terminals(view: await rex(cli, ["api", "call", "-s", s, "session.view"]).data) } }
             return await group.reduce(into: []) { $0 += $1 }
-        }.filter { !resumed.contains($0.blockID) && (only?.contains($0.blockID) ?? true) }
+        }.filter { only?.contains($0.blockID) ?? true }
         @Sendable func call(_ t: RexAgents.Terminal, _ method: String) async -> Data? {
             let args = #"{"block_id":"\#(t.blockID)","method":"\#(method)"}"#
             let r = await rex(cli, ["api", "call", "-s", t.sessionID, "block.method", args])
