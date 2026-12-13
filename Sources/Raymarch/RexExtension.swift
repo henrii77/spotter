@@ -116,7 +116,7 @@ final class RexExtension: AgentSearchProvider {
                     let chat = try await RexChatResume.resolve(cli: cli, session: pane.sessionID, block: pane.blockID, agent: live.app, sessionLabel: pane.sessionLabel)
                     try await quick.present(chat: chat, previous: previous) { [self] in
                         chat.rememberConversation(for: pane.blockID)
-                        markReviewed(live)
+                        await markReviewed(live, cli: cli)
                     }
                     return
                 }
@@ -149,7 +149,7 @@ final class RexExtension: AgentSearchProvider {
                       await Self.rex(cli, ["focus", "-s", pane.sessionID, pane.blockID]).ok else {
                     throw RexTerminalError("Agent is no longer running")
                 }
-                markReviewed(live)
+                await markReviewed(live, cli: cli)
             } catch {
                 let alert = NSAlert()
                 alert.messageText = "Couldn’t open the Rex pane"
@@ -158,11 +158,18 @@ final class RexExtension: AgentSearchProvider {
             }
         }
     }
-    private func markReviewed(_ agent: RexAgents.Agent) {
-        guard let report = agent.completionID else { return }
-        reviewed[agent.terminal.blockID] = report
+    private func markReviewed(_ agent: RexAgents.Agent, cli: String) async {
+        let pane = agent.terminal
+        guard let report = agent.completionID, reviewed[pane.blockID] != report else { return }
+        reviewed[pane.blockID] = report
         UserDefaults.standard.set(reviewed, forKey: "rexReviewedCompletions")
         list.sourceChanged()
+
+        // Rex calls its action "Mark as Unread" for both values. Clear only this new completion.
+        guard let client = await Self.appClient(cli) else { return }
+        let result = await Self.rex(cli, ["-C", client, "do", "client.tab.unread",
+                                          "window_id=\(pane.windowID)", "block_id=\(pane.blockID)", "unread=false"])
+        if !result.ok { NSLog("Spotter: Rex could not mark the finished agent pane as read") }
     }
 
     func lead(for query: String) -> [PanelItem] { list.lead(for: query) }
