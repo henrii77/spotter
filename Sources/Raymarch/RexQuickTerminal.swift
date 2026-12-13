@@ -112,7 +112,36 @@ final class RexQuickTerminal {
         UserDefaults.standard.dictionary(forKey: "RexQuickTerminalChatBlocks") as? [String: String] ?? [:]
     }
 
-    func present(chat: RexChatResume, previous: NSRunningApplication?, onPresented: () async -> Void = {}) async throws {
+    private func resume(_ chat: RexChatResume, in quick: View, chats: [String: String]) async throws -> (String, String) {
+        let cached = chats[chat.key]
+        if let cached, let parked = quick.windows.first(where: { $0.blocks.map(\.block_id) == [cached] }),
+           let info = try? await rex(["block", "call", "-s", quick.session_id, "-b", cached, "process"]),
+           let fields = try? JSONSerialization.jsonObject(with: info) as? [String: Any], fields["foreground"] is [String: Any] {
+            return (cached, parked.window_id)
+        } else {
+            if let cached, quick.windows.contains(where: { $0.blocks.map(\.block_id) == [cached] }) {
+                // Only discard a chat pane whose child demonstrably exited.
+                let info = try await rex(["block", "call", "-s", quick.session_id, "-b", cached, "process"])
+                guard let fields = try JSONSerialization.jsonObject(with: info) as? [String: Any],
+                      fields["last_exit"] != nil, !(fields["last_exit"] is NSNull) else { throw RexTerminalError("Rex couldn’t read the resumed chat’s status.") }
+                _ = try await rex(["block", "close", "-s", quick.session_id, cached])
+            }
+            var args = ["window", "new", "-s", quick.session_id, "Spotter Agent Chat", "--focus=false", "--keep-open", "--json", "--shell=none"]
+            if let cwd = chat.cwd { args += ["--cwd", cwd] }
+            for variable in chat.environment { args += ["--env", variable] }
+            // Keep command arguments separate. Resume records may contain private arguments.
+            let reply = await Subprocess.run(cli, ["--autostart=false", "--timeout", "3s"] + args + ["--"] + chat.command)
+            guard reply.ok, let created = try? JSONDecoder().decode(Created.self, from: reply.data), let id = created.block_ids.first else {
+                throw RexTerminalError("Rex couldn’t start this agent’s resume command.")
+            }
+            var chats = chats
+            chats[chat.key] = id
+            UserDefaults.standard.set(chats, forKey: "RexQuickTerminalChatBlocks")
+            return (id, created.window_id)
+        }
+    }
+
+    func present(chat: RexChatResume.Target, previous: NSRunningApplication?, onPresented: () async -> Void = {}) async throws {
         guard PermissionSession.shared.automation("com.superlogical.rex") else { return }
         try await recover()
         var panelID: CGWindowID?
@@ -128,35 +157,27 @@ final class RexQuickTerminal {
             try watch(panelID)
             let quick = try await inspect("quick-terminal")
             guard let original = quick.active?.focused_block_id else { throw RexTerminalError("The Quick Terminal has no active pane.") }
-            var chats = Self.chatBlocks.filter { entry in quick.windows.contains { $0.blocks.contains { $0.block_id == entry.value } } }
+            let chats = Self.chatBlocks.filter { entry in quick.windows.contains { $0.blocks.contains { $0.block_id == entry.value } } }
             let attachment: String
             let window: String
-            let cached = chats[chat.key]
-            if let cached, let parked = quick.windows.first(where: { $0.blocks.map(\.block_id) == [cached] }),
-               let info = try? await rex(["block", "call", "-s", quick.session_id, "-b", cached, "process"]),
-               let fields = try? JSONSerialization.jsonObject(with: info) as? [String: Any], fields["foreground"] is [String: Any] {
-                attachment = cached
-                window = parked.window_id
-            } else {
-                if let cached, quick.windows.contains(where: { $0.blocks.map(\.block_id) == [cached] }) {
-                    // Only discard a chat pane whose child demonstrably exited.
-                    let info = try await rex(["block", "call", "-s", quick.session_id, "-b", cached, "process"])
-                    guard let fields = try JSONSerialization.jsonObject(with: info) as? [String: Any],
-                          fields["last_exit"] != nil, !(fields["last_exit"] is NSNull) else { throw RexTerminalError("Rex couldn’t read the resumed chat’s status.") }
-                    _ = try await rex(["block", "close", "-s", quick.session_id, cached])
+            switch chat {
+            case .parked(let indexed):
+                var match: View.Window?
+                for candidate in quick.windows where candidate.blocks.count == 1 {
+                    let block = candidate.blocks[0].block_id
+                    guard block != original, chats.values.contains(block),
+                          await indexed.matchesParked(cli: cli, session: quick.session_id, block: block) else { continue }
+                    match = candidate
+                    break
                 }
-                var args = ["window", "new", "-s", quick.session_id, "Spotter Agent Chat", "--focus=false", "--keep-open", "--json", "--shell=none"]
-                if let cwd = chat.cwd { args += ["--cwd", cwd] }
-                for variable in chat.environment { args += ["--env", variable] }
-                // Keep command arguments separate. Resume records may contain private arguments.
-                let reply = await Subprocess.run(cli, ["--autostart=false", "--timeout", "3s"] + args + ["--"] + chat.command)
-                guard reply.ok, let created = try? JSONDecoder().decode(Created.self, from: reply.data), let id = created.block_ids.first else {
-                    throw RexTerminalError("Rex couldn’t start this agent’s resume command.")
+                guard let match, await indexed.sourceStillMatches(cli: cli),
+                      await indexed.matchesParked(cli: cli, session: quick.session_id, block: match.blocks[0].block_id) else {
+                    throw RexTerminalError("Couldn’t verify a running Quick Terminal pane for this conversation. Use ⌘Return to open its Rex pane.")
                 }
-                window = created.window_id
-                attachment = id
-                chats[chat.key] = id
-                UserDefaults.standard.set(chats, forKey: "RexQuickTerminalChatBlocks")
+                attachment = match.blocks[0].block_id
+                window = match.window_id
+            case .resume(let chat):
+                (attachment, window) = try await resume(chat, in: quick, chats: chats)
             }
             let swap = Swap(session: quick.session_id, original: original, attachment: attachment, temporaryWindow: window, keepChat: true)
             UserDefaults.standard.set(try JSONEncoder().encode(swap), forKey: journal)

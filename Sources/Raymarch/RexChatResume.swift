@@ -1,6 +1,7 @@
 import Foundation
 import CryptoKit
 import Darwin
+import RaymarchCore
 
 /// The foreground agent's own command for resuming a particular conversation.
 struct RexChatResume {
@@ -49,7 +50,54 @@ struct RexChatResume {
         return (id, home)
     }
 
-    static func resolve(cli: String, session: String, block: String, agent: String) async throws -> Self {
+    enum Target {
+        case resume(RexChatResume)
+        case parked(IndexedChat)
+    }
+
+    struct IndexedChat {
+        let id: UUID
+        let sourcePID: Int32
+        let sourceSession, sourceBlock, sessionLabel: String
+        let indexURL: URL
+
+        private struct Title: Decodable {
+            struct Owner: Decodable { let pid: Int32 }
+            let title: String
+            let owner: Owner
+        }
+
+        static func conversation(cli: String, session: String, block: String, pid: Int32,
+                                 label: String, index: URL) async throws -> UUID? {
+            let args = ["--autostart=false", "--timeout", "3s", "block", "call", "-s", session, "-b", block, "title"]
+            let reply = await Subprocess.run(cli, args)
+            guard reply.ok, let title = try? JSONDecoder().decode(Title.self, from: reply.data),
+                  title.owner.pid == pid, let name = AgentTitle.clean(title.title, app: "codex"),
+                  let data = try? Data(contentsOf: index) else { return nil }
+            do { return try CodexSessionIndex.lookup(name, sessionLabel: label, in: data) }
+            catch CodexSessionIndex.LookupError.ambiguous {
+                throw RexTerminalError("Several Codex chats have this title. Use ⌘Return to open the selected Rex pane.")
+            }
+        }
+
+        func matchesParked(cli: String, session: String, block: String) async -> Bool {
+            let args = ["--autostart=false", "--timeout", "3s", "block", "call", "-s", session, "-b", block, "process"]
+            let result = await Subprocess.run(cli, args)
+            guard result.ok, let fg = try? JSONDecoder().decode(ProcessInfo.self, from: result.data).foreground,
+                  fg.name.lowercased() == "codex", let resumed = codexInvocation(fg.pid).id,
+                  UUID(uuidString: resumed) == id else { return false }
+            // A TUI can switch threads after launch. Verify its current title as well as its argv.
+            return (try? await Self.conversation(cli: cli, session: session, block: block, pid: fg.pid,
+                                                 label: sessionLabel, index: indexURL)) == id
+        }
+
+        func sourceStillMatches(cli: String) async -> Bool {
+            (try? await Self.conversation(cli: cli, session: sourceSession, block: sourceBlock, pid: sourcePID,
+                                          label: sessionLabel, index: indexURL)) == id
+        }
+    }
+
+    static func resolve(cli: String, session: String, block: String, agent: String, sessionLabel: String) async throws -> Target {
         let args = ["--autostart=false", "--timeout", "3s", "block", "call", "-s", session, "-b", block]
         async let process = Subprocess.run(cli, args + ["process"])
         async let metadata = Subprocess.run(cli, args + ["program_resume_records"])
@@ -68,7 +116,7 @@ struct RexChatResume {
             }
             return true
         }) {
-            return Self(command: record.command, cwd: record.cwd ?? fg.cwd, environment: record.env ?? [])
+            return .resume(Self(command: record.command, cwd: record.cwd ?? fg.cwd, environment: record.env ?? []))
         }
         guard let exe = fg.path, FileManager.default.isExecutableFile(atPath: exe) else {
             throw RexTerminalError("The agent executable is unavailable. Use ⌘Return to open its Rex pane.")
@@ -84,21 +132,21 @@ struct RexChatResume {
             if let program = args.first, URL(fileURLWithPath: program).lastPathComponent.lowercased() == native,
                let id = zip(args, args.dropFirst()).first(where: { $0 == flag && UUID(uuidString: $1) != nil })?.1 {
                 let home = native == "codex" ? codexInvocation(fg.pid).home : nil
-                return Self(command: [exe, flag, id], cwd: fg.cwd, environment: home.map { ["CODEX_HOME=" + $0] } ?? [])
+                return .resume(Self(command: [exe, flag, id], cwd: fg.cwd, environment: home.map { ["CODEX_HOME=" + $0] } ?? []))
             }
         }
         if agent.lowercased().contains("claude"), fg.name.lowercased().contains("claude") {
             let info = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/sessions/\(fg.pid).json")
             if let data = try? Data(contentsOf: info), let entry = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                let id = entry["sessionId"] as? String, UUID(uuidString: id) != nil {
-                return Self(command: [exe, "--resume", id], cwd: entry["cwd"] as? String ?? fg.cwd)
+                return .resume(Self(command: [exe, "--resume", id], cwd: entry["cwd"] as? String ?? fg.cwd))
             }
         }
         if agent.lowercased().contains("codex"), fg.name.lowercased().contains("codex") {
             let invocation = codexInvocation(fg.pid)
             if let id = invocation.id {
-                return Self(command: [exe, "resume", id], cwd: fg.cwd,
-                            environment: invocation.home.map { ["CODEX_HOME=" + $0] } ?? [])
+                return .resume(Self(command: [exe, "resume", id], cwd: fg.cwd,
+                            environment: invocation.home.map { ["CODEX_HOME=" + $0] } ?? []))
             }
             // The TUI can own its rollout itself or through a dedicated app-server child.
             let children = await Subprocess.run("/usr/bin/pgrep", ["-P", String(fg.pid)])
@@ -113,7 +161,15 @@ struct RexChatResume {
                 chats[id.uuidString.lowercased()] = URL(fileURLWithPath: NSString.path(withComponents: Array(file.pathComponents[..<sessions])))
             }
             if chats.count == 1, let (id, home) = chats.first {
-                return Self(command: [exe, "resume", id], cwd: fg.cwd, environment: ["CODEX_HOME=" + home.path])
+                return .resume(Self(command: [exe, "resume", id], cwd: fg.cwd, environment: ["CODEX_HOME=" + home.path]))
+            }
+            let home = invocation.home.map { URL(fileURLWithPath: $0) }
+                ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex")
+            let index = home.appendingPathComponent("session_index.jsonl")
+            if let id = try await IndexedChat.conversation(cli: cli, session: session, block: block, pid: fg.pid,
+                                                           label: sessionLabel, index: index) {
+                return .parked(IndexedChat(id: id, sourcePID: fg.pid, sourceSession: session, sourceBlock: block,
+                                          sessionLabel: sessionLabel, indexURL: index))
             }
         }
         throw RexTerminalError("No exact resume command is available for this chat. Use ⌘Return to open its Rex pane.")

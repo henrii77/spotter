@@ -112,7 +112,7 @@ final class RexExtension: AgentSearchProvider {
                 if floating {
                     let quick = RexQuickTerminal(cli: cli)
                     quickTerminal = quick
-                    let chat = try await RexChatResume.resolve(cli: cli, session: pane.sessionID, block: pane.blockID, agent: live.app)
+                    let chat = try await RexChatResume.resolve(cli: cli, session: pane.sessionID, block: pane.blockID, agent: live.app, sessionLabel: pane.sessionLabel)
                     try await quick.present(chat: chat, previous: previous) { [self] in await markReviewed(live, cli: cli) }
                     return
                 }
