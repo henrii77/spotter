@@ -101,9 +101,6 @@ extension LauncherPanel {
         else if mode.toggles, k.toggle.contains(combo) { if !event.isARepeat { launchSelected() } }
         else if k.launch.contains(combo) { if mode.allowsLaunchRepeat || !event.isARepeat { launchSelected() } }
         else if k.close.contains(combo) { if let back = mode.onClose { back() } else { dismiss() } }
-        else if let n = Self.digits[combo.keyCode], combo.modifiers == .command {
-            if mode.allowsLaunchRepeat || !event.isARepeat { launchRow(n - 1) }
-        }
         else { return event }
         return nil
     }
@@ -128,15 +125,8 @@ extension LauncherPanel {
         return true
     }
 
-    /// Key codes of the digits 1 to 9, to the digit.
-    private static let digits: [UInt16: Int] = Swift.Dictionary(uniqueKeysWithValues: (1...9).map { (KeyCombo.keyCodes["\($0)"]!, $0) })
-
-    /// Opens the row at `index` among those on screen, as ⌘1 to ⌘9 do.
-    private func launchRow(_ index: Int) {
-        guard index < visibleCount else { return }
-        selected = offset + index
-        launchSelected()
-    }
+    /// Key codes of the digits 1 to 4, to the digit.
+    private static let digits: [UInt16: Int] = Swift.Dictionary(uniqueKeysWithValues: (1...4).map { (KeyCombo.keyCodes["\($0)"]!, $0) })
 
     /// Moves the selection as the next and previous keybinds do.
     func moveSelection(_ delta: Int) { move(delta) }
