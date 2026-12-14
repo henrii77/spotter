@@ -20,7 +20,7 @@ enum AgentRows {
     /// A self_modify agent shows in the self_modify color; a finished one shows in the finished_agent color and asks you to look.
     /// `dir`, where the agent runs, is on the right of the row, short (search.agent_folder); the row's color tells its status.
     static func item(title: String, harness: String, status: String, dir: String, selfModify: Bool = false, finished: String? = nil,
-                     openInApp: (title: String, run: () -> Void), action: @escaping () -> Void) -> PanelItem {
+                     action: @escaping () -> Void) -> PanelItem {
         var item = PanelItem(title: finished.map { "\($0) · look at it?" } ?? title, iconPath: nil,
                              symbol: finished == nil ? symbol(status) : "bell.badge", image: HarnessLogo.image(for: harness),
                              kind: dir.isEmpty ? nil : ItemKind(label: AgentTitle.shortFolder(dir, limit: folderLimit)), keepsOpen: true, action: action)
@@ -29,7 +29,6 @@ enum AgentRows {
         item.selfModify = selfModify
         item.finishedAgent = finished != nil
         item.blockedAgent = finished == nil && status == "blocked"
-        item.openInApp = openInApp
         return item
     }
 
@@ -231,7 +230,8 @@ final class AgentList<Agent: Sendable> {
         let agent = found.agents[i], label = found.labels[i]
         let open = openInApp(agent)
         var row = AgentRows.item(title: label.title, harness: label.app, status: label.status, dir: label.dir, selfModify: label.selfModify,
-                                         finished: label.finished, openInApp: open, action: open.run)
+                                         finished: label.finished, action: open.run)
+        row.openInApp = open
         row.keepsOpen = false
         row.restoresFocus = false
         row.launchTitle = "Show in " + source.name

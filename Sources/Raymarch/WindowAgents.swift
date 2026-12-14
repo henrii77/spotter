@@ -92,7 +92,7 @@ final class WindowAgents {
                 var row = AgentRows.item(title: agent.title, harness: "codex", status: status,
                                          dir: agent.status.rawValue,
                                          finished: agent.status == .unread ? agent.title : nil,
-                                         openInApp: ("Show in Codex", focus), action: focus)
+                                         action: focus)
                 row.keepsOpen = false
                 row.restoresFocus = false
                 row.launchTitle = "Show in Codex"
