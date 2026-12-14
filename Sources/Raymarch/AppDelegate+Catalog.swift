@@ -104,11 +104,19 @@ extension AppDelegate {
                         ids.append(match.id)
                     }
                 }
+                var groups: [(start: Int, title: String)] = []
+                if !items.isEmpty { groups.append((0, "Active Agents")) }
+                let recent = windowAgents.recentCodexChats(query)
+                if !recent.isEmpty {
+                    groups.append((items.count, "Recent Codex Chats"))
+                    items.append(contentsOf: recent.map(\.row))
+                    ids.append(contentsOf: recent.map(\.id))
+                }
                 if items.isEmpty {
                     if let pending = lists.first(where: { $0.first?.busy == true }) { return pending }
                     return PanelResults([PanelItem(title: "No matching agents", iconPath: nil, symbol: "moon.zzz", keepsOpen: true) {}])
                 }
-                return PanelResults(count: items.count, selectionIDs: ids, groups: [(0, "Active Agents")]) { items[$0] }
+                return PanelResults(count: items.count, selectionIDs: ids, groups: groups) { items[$0] }
             } onClose: { [unowned self] in switchSearchScope(.all) }
         case .files:
             guard let files = activeExtensions.compactMap({ $0 as? FilesExtension }).first else {

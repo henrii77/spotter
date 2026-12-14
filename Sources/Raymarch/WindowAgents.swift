@@ -14,6 +14,13 @@ final class WindowAgents {
     private var codexPolling: Task<Void, Never>?
     private var codexResults: [Match] = []
     private var codexIndex = SearchIndex(names: [])
+    private var recentChats: [Match] = []
+    private var recentIndex = SearchIndex(names: [])
+    private let relativeTime: RelativeDateTimeFormatter = {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .abbreviated
+        return formatter
+    }()
     private var results: [Match] = []
     private var index = SearchIndex(names: [])
 
@@ -27,6 +34,13 @@ final class WindowAgents {
         // Codex can mark a chat read outside Spotter while the launcher is closed.
         codexResults = []
         codexIndex = SearchIndex(names: [])
+        recentChats = []
+        recentIndex = SearchIndex(names: [])
+    }
+
+    func recentCodexChats(_ query: String) -> [Match] {
+        guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return recentChats }
+        return recentIndex.rank(query).sorted().map { recentChats[$0] }
     }
 
     func matches(_ query: String) -> [Match] {
@@ -78,7 +92,10 @@ final class WindowAgents {
         let agents = codex == nil ? [] : await CodexAgent.scan()
         guard !Task.isCancelled else { return }
         var names: [String] = []
+        var recentNames: [String] = []
+        let now = Date()
         codexResults = []
+        recentChats = []
         if let codex, !codex.isTerminated {
             for agent in agents {
                 guard let link = URL(string: "codex://threads/" + agent.id) else { continue }
@@ -88,20 +105,36 @@ final class WindowAgents {
                         if error != nil { DispatchQueue.main.async { NSSound.beep() } }
                     }
                 }
-                let status = agent.status == .waiting ? "blocked" : agent.status.rawValue.lowercased()
-                var row = AgentRows.item(title: agent.title, harness: "codex", status: status,
-                                         dir: agent.status.rawValue,
-                                         finished: agent.status == .unread ? agent.title : nil,
-                                         action: focus)
+                let name = "Codex " + agent.title + " " + agent.project
+                let id = "codex-" + agent.id
+                let status: String, label: String
+                switch agent.status {
+                case .recent(let date):
+                    let age = relativeTime.localizedString(for: date, relativeTo: now)
+                    let project = AgentTitle.shortFolder(agent.project, limit: AgentRows.folderLimit)
+                    let detail = project.isEmpty ? age : project + " · " + age
+                    let row = PanelItem(title: agent.title, iconPath: nil, image: HarnessLogo.image(for: "codex"),
+                                        kind: ItemKind(label: detail, standalone: true), restoresFocus: false,
+                                        launchTitle: "Show in Codex", action: focus)
+                    recentNames.append(name)
+                    recentChats.append(Match(id: id, row: row))
+                    continue
+                case .running: (status, label) = ("running", "Running")
+                case .waiting: (status, label) = ("blocked", "Waiting")
+                case .unread: (status, label) = ("unread", "Unread")
+                }
+                var row = AgentRows.item(title: agent.title, harness: "codex", status: status, dir: label,
+                                         finished: agent.status == .unread ? agent.title : nil, action: focus)
                 row.keepsOpen = false
                 row.restoresFocus = false
                 row.launchTitle = "Show in Codex"
                 row.sourceLabel = agent.project.isEmpty ? "Codex" : "Codex · " + agent.project
-                names.append("Codex " + agent.title + " " + agent.project)
-                codexResults.append(Match(id: "codex-" + agent.id, row: row))
+                names.append(name)
+                codexResults.append(Match(id: id, row: row))
             }
         }
         codexIndex = SearchIndex(names: names)
+        recentIndex = SearchIndex(names: recentNames)
         refreshViews()
     }
 

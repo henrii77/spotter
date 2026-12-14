@@ -1,54 +1,15 @@
 import Foundation
 import CryptoKit
+import RaymarchCore
 
 /// Read thread metadata from the desktop daemon. Never start a separate server.
-struct CodexAgent: Sendable {
-    let id: String
-    let title: String
-    enum Status: String, Sendable {
-        case running = "Running", waiting = "Waiting", unread = "Unread"
-    }
-    let status: Status
-    let project: String
-
+extension CodexAgent {
     static func scan() async -> [Self] {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .utility).async {
                 continuation.resume(returning: (try? CodexSocket().agents()) ?? [])
             }
         }
-    }
-
-    // A separate desktop server owns some turns. The shared daemon synthesizes
-    // "interrupted" for them until a completion or cancellation is recorded.
-    static func unfinished(_ turn: [String: Any]) -> Bool {
-        guard let status = turn["status"] as? String,
-              status == "inProgress" || status == "interrupted",
-              turn["startedAt"] is NSNumber,
-              turn["completedAt"] is NSNull, turn["durationMs"] is NSNull else { return false }
-        return true
-    }
-
-    init?(_ thread: [String: Any], readState: [String: Any]? = nil, externalTurn: Bool = false) {
-        guard thread["originator"] as? String == "Codex Desktop",
-              let id = thread["id"] as? String, UUID(uuidString: id) != nil,
-              let state = thread["status"] as? [String: Any], let type = state["type"] as? String else { return nil }
-        if type == "active" {
-            status = (state["activeFlags"] as? [String] ?? []).isEmpty ? .running : .waiting
-        } else if type == "notLoaded" && externalTurn {
-            status = .running
-        } else {
-            // Only a completed turn counts. A manual threadStart mark can even be an empty chat.
-            guard type == "idle" || type == "notLoaded",
-                  let marker = readState?["firstUnread"] as? [String: Any],
-                  marker["type"] as? String == "turn",
-                  let turn = marker["turnId"] as? String, !turn.isEmpty else { return nil }
-            status = .unread
-        }
-        project = (thread["cwd"] as? NSString)?.lastPathComponent ?? ""
-        self.id = id
-        let name = (thread["name"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        title = name.isEmpty ? "Codex · " + String(id.prefix(8)) : name
     }
 }
 
@@ -93,6 +54,7 @@ private final class CodexSocket {
                                     "capabilities": ["experimentalApi": true]])
         try sendJSON(["method": "initialized", "params": [:] as [String: String]])
         var agents: [CodexAgent] = []
+        var recent: [CodexAgent] = []
         var seen = Set<String>()
         // Loaded threads include active work that may not be indexed yet.
         var params: [String: Any] = [:]
@@ -111,7 +73,9 @@ private final class CodexSocket {
         } while true
 
         // Unloaded completions remain unread. Use the local index, never scan rollout files.
-        params = ["limit": 100, "useStateDbOnly": true, "archived": false]
+        // Only the non-archived index supplies recents. Keep scanning for older unread turns.
+        params = ["limit": 100, "useStateDbOnly": true, "archived": false,
+                  "sortKey": "updated_at", "sortDirection": "desc"]
         repeat {
             guard let page = try? call("thread/list", params) else { break }
             let states = page["readStates"] as? [String: Any] ?? [:]
@@ -121,8 +85,9 @@ private final class CodexSocket {
                 let state = thread["status"] as? [String: Any]
                 let external = state?["type"] as? String == "notLoaded" && hasExternalTurn(id, home: home)
                 guard let agent = CodexAgent(thread, readState: states[id] as? [String: Any],
-                                             externalTurn: external) else { continue }
-                agents.append(agent)
+                                             externalTurn: external, includeRecent: recent.count < 5) else { continue }
+                if case .recent = agent.status { recent.append(agent) }
+                else { agents.append(agent) }
                 seen.insert(id)
             }
             guard let cursor = page["nextCursor"] as? String, !cursor.isEmpty else { break }
@@ -131,7 +96,7 @@ private final class CodexSocket {
         return agents.sorted {
             if ($0.status == .unread) != ($1.status == .unread) { return $0.status == .unread }
             return $0.id > $1.id
-        }
+        } + recent
     }
 
     private func hasExternalTurn(_ id: String, home: String) -> Bool {
