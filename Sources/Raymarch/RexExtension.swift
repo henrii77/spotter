@@ -1,7 +1,13 @@
 import AppKit
 import RaymarchCore
 
-/// The coding agents running in Rex's terminals, listed and messaged as `AgentList` describes. Agents
+private struct RexTerminalError: LocalizedError {
+    let message: String
+    init(_ message: String) { self.message = message }
+    var errorDescription: String? { message }
+}
+
+/// The coding agents running in Rex's terminals, listed as `AgentList` describes. Agents
 /// are found by what they report to Rex (working, blocked, idle) or, for ones that report nothing, by
 /// the program's name.
 @MainActor
@@ -10,7 +16,6 @@ final class RexExtension: AgentSearchProvider {
     private let host: ExtensionHost
     private var known: Set<String> = []
     private var cliSetting = ""
-    private var colors = true
     private var reviewed = UserDefaults.standard.dictionary(forKey: "rexReviewedCompletions") as? [String: String] ?? [:]
     private let home = NSHomeDirectory()
 
@@ -20,7 +25,6 @@ final class RexExtension: AgentSearchProvider {
         // What the agent is doing, from the title it gave its terminal, and where.
         label: { [unowned self] a in
             var l = AgentLabel(title: a.title ?? a.app, dir: a.cwd.map { AgentRows.folder($0) } ?? a.terminal.sessionLabel, app: a.app, status: a.state, place: a.terminal.sessionLabel)
-            l.includeInRoot = !RexQuickTerminal.chatBlocks.values.contains(a.terminal.blockID)
             let app = a.app.lowercased()
             if let report = a.completionID, reviewed[a.terminal.blockID] != report,
                known.contains(where: { app == $0 || app.hasPrefix($0 + "-") }) {
@@ -40,13 +44,7 @@ final class RexExtension: AgentSearchProvider {
             let known = known
             return { await Self.agents(cli, known: known) }
         },
-        send: { [unowned self] in send($0, to: $1.terminal) },
-        show: { [unowned self] in openAgent($0, floating: false) },
-        read: { [unowned self] a in
-            guard let cli else { return nil }
-            let colors = colors
-            return { await Self.output(cli, a.terminal, colors: colors) }
-        },
+        show: { [unowned self] in openAgent($0) },
         opened: { SelfModifyWatch.shared.opened($0.terminal.blockID) },
         close: { [unowned self] in
             close($0.terminal)
@@ -60,7 +58,6 @@ final class RexExtension: AgentSearchProvider {
         },
         hurry: { !SelfModifyWatch.shared.pending.isEmpty },
         paneID: { $0.terminal.blockID },
-        openTerminal: { [unowned self] in openAgent($0, floating: true) },
         emptyMessage: "No live Rex agents"))
 
     init(host: ExtensionHost) { self.host = host }
@@ -72,7 +69,6 @@ final class RexExtension: AgentSearchProvider {
         list.quickInterval = max(0.1, try s.double("starting_refresh"))
         SelfModifyWatch.shared.pendingChanged = { [unowned self] in list.sourceChanged() }
         list.inRoot = try s.bool("in_root")
-        colors = try s.bool("colors")
         SelfModifyWatch.shared.show = { [unowned self] in host.root("") }
         SelfModifyWatch.shared.showAgent = { [unowned self] in show($0.terminal) }
         SelfModifyWatch.shared.fetch = { [unowned self] in
@@ -85,7 +81,6 @@ final class RexExtension: AgentSearchProvider {
     func panelDidClose() { list.stop() }
     func disable() {
         list.stop()
-        quickTerminal?.dismiss()
         SelfModifyWatch.shared.fetch = nil
         SelfModifyWatch.shared.showAgent = nil
         SelfModifyWatch.shared.pendingChanged = {}
@@ -94,32 +89,25 @@ final class RexExtension: AgentSearchProvider {
 
     func searchAgents(_ query: String) -> PanelResults { list.searchAgents(query) }
 
-    private var quickTerminal: RexQuickTerminal?
     private var openingSession = false
 
-    private func openAgent(_ agent: RexAgents.Agent, floating: Bool) {
+    private func openAgent(_ agent: RexAgents.Agent) {
         guard !openingSession, let cli, let rexApp else { return }
         openingSession = true
         Task {
-            defer { openingSession = false; quickTerminal = nil }
+            defer { openingSession = false }
             do {
                 let t = agent.terminal
-                guard let live = await Self.agents(cli, known: known, only: [t.blockID])?.first,
+                guard let live = await Self.agents(cli, known: known, only: [t.blockID], session: t.sessionID)?.first,
                       live.app == agent.app else {
                     list.openList(notice: "Agent is no longer running")
                     return
                 }
                 let pane = live.terminal
-                if floating {
-                    let quick = RexQuickTerminal(cli: cli)
-                    quickTerminal = quick
-                    let chat = try await RexChatResume.resolve(cli: cli, session: pane.sessionID, block: pane.blockID, agent: live.app, sessionLabel: pane.sessionLabel)
-                    try await quick.present(chat: chat) { [self] in
-                        await markReviewed(live, cli: cli)
-                    }
-                    return
+                let running = NSRunningApplication.runningApplications(withBundleIdentifier: "com.superlogical.rex").first
+                if running == nil {
+                    _ = try await NSWorkspace.shared.openApplication(at: rexApp, configuration: .init())
                 }
-                _ = try await NSWorkspace.shared.openApplication(at: rexApp, configuration: .init())
                 var selected = false
                 if let client = await Self.appClient(cli) {
                     selected = await Self.rex(cli, ["-C", client, "do", "session.select", "session_id=\(pane.sessionID)", "window_id=\(pane.windowID)"]).ok
@@ -148,6 +136,7 @@ final class RexExtension: AgentSearchProvider {
                       await Self.rex(cli, ["focus", "-s", pane.sessionID, pane.blockID]).ok else {
                     throw RexTerminalError("Agent is no longer running")
                 }
+                running?.activate(options: [])
                 await markReviewed(live, cli: cli)
             } catch {
                 let alert = NSAlert()
@@ -193,18 +182,6 @@ final class RexExtension: AgentSearchProvider {
         await Subprocess.run(cli, ["--autostart=false", "--timeout", "3s"] + args)
     }
 
-    /// Types the message into the agent's terminal, then presses Enter to submit it.
-    private func send(_ text: String, to t: RexAgents.Terminal) {
-        guard let cli else { return }
-        Task {
-            let typed = await Self.rex(cli, ["send", "-s", t.sessionID, "-b", t.blockID, text])
-            guard typed.ok else { NSLog("raymarch: rex send failed"); return }
-            // A moment for the agent's input box to take the text before Enter submits it.
-            try? await Task.sleep(for: .milliseconds(80))
-            _ = await Self.rex(cli, ["send-key", "-s", t.sessionID, "-b", t.blockID, "enter"])
-        }
-    }
-
     /// Closes the agent's pane, which ends the agent.
     private func close(_ t: RexAgents.Terminal) {
         guard let cli else { return }
@@ -218,10 +195,15 @@ final class RexExtension: AgentSearchProvider {
 
     /// Every session's terminals, then each terminal's status and processes, all at once. With `only`,
     /// the terminals in those panes and no others: three calls to Rex less for each one left out.
-    nonisolated private static func agents(_ cli: String, known: Set<String>, only: Set<String>? = nil) async -> [RexAgents.Agent]? {
-        let list = await rex(cli, ["api", "call", "session.list"])
-        guard list.ok else { return nil }
-        let sessions = RexAgents.sessions(list: list.data)
+    nonisolated private static func agents(_ cli: String, known: Set<String>, only: Set<String>? = nil, session: String? = nil) async -> [RexAgents.Agent]? {
+        let sessions: [String]
+        if let session {
+            sessions = [session]
+        } else {
+            let list = await rex(cli, ["api", "call", "session.list"])
+            guard list.ok else { return nil }
+            sessions = RexAgents.sessions(list: list.data)
+        }
         let terminals = await withTaskGroup(of: [RexAgents.Terminal].self) { group in
             for s in sessions { group.addTask { RexAgents.terminals(view: await rex(cli, ["api", "call", "-s", s, "session.view"]).data) } }
             return await group.reduce(into: []) { $0 += $1 }
@@ -246,33 +228,6 @@ final class RexExtension: AgentSearchProvider {
             (RexAgents.rank($0.state), $0.terminal.sessionLabel, $0.terminal.blockID)
                 < (RexAgents.rank($1.state), $1.terminal.sessionLabel, $1.terminal.blockID)
         }
-    }
-
-    /// The end of the terminal's screen and scrollback as text: the whole of it when short, otherwise
-    /// its last part, read from where Rex keeps the long result. With colors, the text keeps its
-    /// escape sequences, for `TerminalText`.
-    nonisolated private static func output(_ cli: String, _ t: RexAgents.Terminal, colors: Bool) async -> String? {
-        @Sendable func call(_ method: String, _ args: String) async -> [String: Any]? {
-            let r = await rex(cli, ["api", "call", "-s", t.sessionID, "block.method",
-                                    #"{"block_id":"\#(t.blockID)","method":"\#(method)","args":\#(args)}"#])
-            return r.ok ? try? JSONSerialization.jsonObject(with: r.data) as? [String: Any] : nil
-        }
-        // Escape sequences take many bytes per line, so read more of them.
-        let tail = colors ? 120_000 : 24_000
-        let format = colors ? "vt" : "text"
-        guard let first = await call("format", #"{"trim":true,"format":"\#(format)","max_bytes":\#(tail)}"#) else { return nil }
-        guard let id = first["id"] as? Int, let total = first["total"] as? Int, total > tail else { return first["content"] as? String }
-        // A part can come back shorter than asked, so read on until the end.
-        var offset = total - tail, text = ""
-        while offset < total {
-            guard let part = await call("blob_read", #"{"id":\#(id),"offset":\#(offset),"max_bytes":65536}"#),
-                  let data = part["data"] as? String, !data.isEmpty else { return nil }
-            text += data
-            offset += data.utf8.count
-            if part["eof"] as? Bool == true { break }
-        }
-        // Starting partway through, the first line is cut: leave it out.
-        return String(text.drop { $0 != "\n" }.dropFirst())
     }
 
     /// The Mac app's client, which shows sessions; -C needs it by ID.

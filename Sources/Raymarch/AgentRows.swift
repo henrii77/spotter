@@ -62,8 +62,6 @@ struct AgentLabel {
     let status: String
     /// Where it runs, for the message prompt: "message claude in <place>".
     let place: String
-    /// Quick Terminal copies are searchable in the Agents list without duplicating general results.
-    var includeInRoot = true
     /// Started by ai:self_modify.
     var selfModify = false
     /// A self_modify agent's change, once it finished and until you open it.
@@ -72,10 +70,6 @@ struct AgentLabel {
 
 /// The agents running in one app (Rex, Herdr) as the launcher shows them: rows of the root search or a
 /// dedicated agent search, kept current while the launcher is open.
-/// Enter on an agent opens a prompt over the agent's terminal as it is now, which fills the panel: type a message and Enter
-/// sends it to the agent, or with nothing typed, shows the agent in its app. ⌘↩ shows it in its app
-/// from either place; it is in the actions menu, not the footer. close_agent (⌘W), on an agent's row or over
-/// its terminal preview, closes the agent's pane, when the app can. An extension supplies only what differs, as a `Source`.
 @MainActor
 final class AgentList<Agent: Sendable> {
     struct Source {
@@ -89,11 +83,8 @@ final class AgentList<Agent: Sendable> {
         /// The work of fetching the agents, run off the main thread and giving nil when the app isn't
         /// running; nil itself when the command-line tool can't be found.
         let fetch: () -> (@Sendable () async -> [Agent]?)?
-        let send: (_ text: String, Agent) -> Void
         /// Brings the app forward on the agent.
         let show: (Agent) -> Void
-        /// The work of reading the agent's terminal as text, run off the main thread; nil when it can't be read.
-        let read: (Agent) -> (@Sendable () async -> String?)?
         /// You opened the agent: a finished one stops leading the root search.
         var opened: (Agent) -> Void = { _ in }
         /// Closes the agent's pane in its app; nil when the app can't.
@@ -103,7 +94,6 @@ final class AgentList<Agent: Sendable> {
         /// An agent is starting: fetch every `quickInterval` until a fetch reports it.
         var hurry: () -> Bool = { false }
         var paneID: ((Agent) -> String)?
-        var openTerminal: ((Agent) -> Void)?
         var emptyMessage: String?
     }
 
@@ -159,45 +149,13 @@ final class AgentList<Agent: Sendable> {
     /// Stops fetching: the launcher closed, or the extension was turned off.
     func stop() {
         polling = false
-        stopOutput()
-    }
-
-    /// The terminal text of the agent whose prompt is open, as last read; nil until the first read.
-    private var output: String?
-    /// Counts the prompts opened; a reading loop ends once it is no longer the newest.
-    private var watching = 0
-    private var messageModeName: String { source.id + "-message" }
-
-    /// Reads the agent's terminal every second while its prompt is open, showing each change.
-    private func watchOutput(_ agent: Agent) {
-        watching += 1
-        let mine = watching
-        output = nil
-        guard let read = source.read(agent) else { output = "This terminal can't be read"; return }
-        Task { [weak self] in
-            while true {
-                let text = await read()
-                guard let self, watching == mine else { return }
-                let shown = text ?? "This terminal can't be read"
-                if shown != output { output = shown; host.refresh(messageModeName) }
-                try? await Task.sleep(for: .seconds(1))
-            }
-        }
-    }
-
-    private func stopOutput() { watching += 1 }
-
-    private func outputDetail() -> PanelDetail {
-        let text = output ?? "Reading the terminal…"
-        return PanelDetail(id: "agent-output \(watching) \(text.hashValue)", preview: .terminal(text),
-                           group: "agent-output \(watching)")
     }
 
     /// The open_in_app keybind's action for an agent.
     private func openInApp(_ agent: Agent) -> (title: String, run: () -> Void) {
         ("Show in \(source.name)", { [unowned self] in
             polling = false
-            stopOutput()
+            source.opened(agent)
             source.show(agent)
         })
     }
@@ -234,7 +192,7 @@ final class AgentList<Agent: Sendable> {
             ? found.labels.indices.filter { found.labels[$0].finished != nil }
                 + found.labels.indices.filter { found.labels[$0].finished == nil && AgentRows.isWorking(found.labels[$0].status) }
             : found.index.rank(query)
-        return shown.filter { found.labels[$0].includeInRoot }.map { item(found, $0) }
+        return shown.map { item(found, $0) }
     }
 
     private var listNotice: String?
@@ -271,43 +229,17 @@ final class AgentList<Agent: Sendable> {
 
     private func item(_ found: Loaded, _ i: Int) -> PanelItem {
         let agent = found.agents[i], label = found.labels[i]
+        let open = openInApp(agent)
         var row = AgentRows.item(title: label.title, harness: label.app, status: label.status, dir: label.dir, selfModify: label.selfModify,
-                                 finished: label.finished, openInApp: openInApp(agent)) { [unowned self] in
-            source.opened(agent)
-            polling = false
-            if let open = source.openTerminal { open(agent); return }
-            host.present(messageMode(agent, label), "")
-            watchOutput(agent)
-        }
+                                         finished: label.finished, openInApp: open, action: open.run)
+        row.keepsOpen = false
+        row.restoresFocus = false
+        row.launchTitle = "Show in " + source.name
         if let id = source.paneID?(agent) {
-            row.keepsOpen = false
-            row.restoresFocus = false
             row.sourceLabel = [label.title == label.app ? "" : label.app, label.place, String(id.suffix(6))].filter { !$0.isEmpty }.joined(separator: " · ")
         }
         row.closeAgent = closeAgent(agent)
         return row
-    }
-
-    /// Type a message for one agent: the first row sends it, the other shows the agent in its app.
-    private func messageMode(_ agent: Agent, _ label: AgentLabel) -> PanelMode {
-        PanelMode(name: messageModeName, placeholder: "message \(label.app) in \(label.place)", search: { [unowned self] q in
-            let text = q.trimmingCharacters(in: .whitespacesAndNewlines)
-            let open = openInApp(agent)
-            var showRow = PanelItem(title: "Show \(label.app) in \(source.name)", iconPath: nil, symbol: "macwindow",
-                                    kind: ItemKind(label: label.status), restoresFocus: false,
-                                    detail: { [unowned self] in outputDetail() }, action: open.run)
-            showRow.openInApp = open
-            showRow.closeAgent = closeAgent(agent)
-            guard !text.isEmpty else { return PanelResults([showRow]) }
-            var sendRow = PanelItem(title: "Send to \(label.app): \(text)", iconPath: nil, symbol: "paperplane", keepsOpen: true,
-                                    detail: { [unowned self] in outputDetail() }) { [unowned self] in
-                source.send(text, agent)
-                back()
-            }
-            sendRow.openInApp = open
-            sendRow.closeAgent = closeAgent(agent)
-            return PanelResults([sendRow, showRow])
-        }, onClose: { [unowned self] in back() }, showsDetail: true, detailOnly: true)
     }
 
     /// The close_agent keybind's action on an agent's row or terminal preview: closes its pane, then goes back.
@@ -319,9 +251,8 @@ final class AgentList<Agent: Sendable> {
         })
     }
 
-    /// Back to where the agent was chosen: the root search, or the list.
+    /// Return to the list after closing a pane.
     private func back() {
-        stopOutput()
         if inRoot { host.root("") } else { openList() }
     }
 

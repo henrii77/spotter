@@ -356,8 +356,8 @@ extension Config {
     min_length = 2                       # characters typed before files are searched
 
     # Rex: Command-4 lists the coding agents running in Rex's terminals, blocked ones first, and keeps
-    # the list current while open. Return resumes the selected chat in Quick Terminal;
-    # Command-Return opens it in Rex. Agents without a reported status match by process name.
+    # the list current while open. Return and Command-Return focus the existing Rex pane.
+    # Agents without a reported status match by process name.
     [extensions.rex]
     enabled = false
     agents = ["claude", "codex", "gemini", "opencode", "aider", "amp", "cursor-agent", "goose", "crush"]
@@ -367,8 +367,8 @@ extension Config {
     in_root = true       # agents are rows at the top of the root search (only working ones until you type)
     colors = true        # an agent's terminal shows in its own colors and styles; false = plain text
 
-    # Herdr: Command-4 lists the coding agents running in Herdr, the ones that need you first. Enter on
-    # one opens a prompt: type a message to send it, or press Enter on nothing to show the agent in Herdr.
+    # Herdr: Command-4 lists the coding agents running in Herdr, the ones that need you first.
+    # Return and Command-Return show the selected agent in Herdr.
     [extensions.herdr]
     enabled = false
     cli = ""             # herdr-core; empty = hc or herdr-core in ~/.local/bin, /opt/homebrew/bin or /usr/local/bin

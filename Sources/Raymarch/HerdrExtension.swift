@@ -1,7 +1,7 @@
 import AppKit
 import RaymarchCore
 
-/// The coding agents running in Herdr's terminals (herdr-core, `hc`), listed and messaged as `AgentList`
+/// The coding agents running in Herdr's terminals (herdr-core, `hc`), listed as `AgentList`
 /// describes.
 @MainActor
 final class HerdrExtension: AgentSearchProvider {
@@ -26,15 +26,8 @@ final class HerdrExtension: AgentSearchProvider {
             guard let cli else { return nil }
             return { await Self.agents(cli) }
         },
-        send: { [unowned self] in send($0, to: $1) },
         show: { [unowned self] in show($0) },
-        read: { [unowned self] a in
-            guard let cli else { return nil }
-            return {
-                let r = await Subprocess.run(cli, ["read", a.address])
-                return r.ok ? String(decoding: r.data, as: UTF8.self) : nil
-            }
-        }))
+        paneID: { $0.address }))
 
     init(host: ExtensionHost) { self.host = host }
 
@@ -61,15 +54,6 @@ final class HerdrExtension: AgentSearchProvider {
     private var cli: String? { find(cliSetting, ["hc", "herdr-core"]) }
     /// herdr-app, which drives the window.
     private var appCLI: String? { find(appCLISetting, ["herdr-app"]) }
-
-    /// Pastes the message into the agent's terminal and presses Enter; hc holds it while you have a draft there.
-    private func send(_ text: String, to a: HerdrAgents.Agent) {
-        guard let cli else { return }
-        Task {
-            let out = await Self.run(cli, ["send", a.address, text])
-            if !out.ok { NSLog("raymarch: hc send to \(a.address) failed: \(String(decoding: out.data, as: UTF8.self))") }
-        }
-    }
 
     /// Brings the Herdr window forward on the agent's space, tab and pane.
     private func show(_ a: HerdrAgents.Agent) {
