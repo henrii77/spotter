@@ -104,6 +104,8 @@ extension PanelItem {
     @MainActor
     mutating func addFileActions(for url: URL, pasteboard: @escaping () -> NSPasteboard = { .general }) {
         opensFile = true
+        openWithURL = url
+        openInApp = ("Reveal in Finder", { NSWorkspace.shared.activateFileViewerSelecting([url]) })
         func copyText(_ text: String) {
             let board = pasteboard()
             board.clearContents()
@@ -114,7 +116,6 @@ extension PanelItem {
         if url.hasDirectoryPath {
             copy = path
         } else {
-            openWithURL = url
             copy = ("Copy File", {
                 let board = pasteboard()
                 board.clearContents()

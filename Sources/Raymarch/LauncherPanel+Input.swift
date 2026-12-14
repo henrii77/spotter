@@ -98,10 +98,8 @@ extension LauncherPanel {
         else if k.closeAgent.contains(combo), selected < results.count, let close = results[selected].closeAgent {
             close.run()
         }
-        else if k.openInApp.contains(combo), selected < results.count, let open = results[selected].openInApp {
-            if results[selected].requiresPasteAccess, !PermissionSession.shared.accessibility() { return nil }
-            if !results[selected].openInAppKeepsOpen { dismiss(restoreFocus: false) }
-            open.run()
+        else if k.openInApp.contains(combo), selected < results.count, results[selected].openInApp != nil {
+            openInApp(results[selected])
         }
         else if mode.toggles, k.toggle.contains(combo) { if !event.isARepeat { launchSelected() } }
         else if k.launch.contains(combo) { if mode.allowsLaunchRepeat || !event.isARepeat { launchSelected() } }
@@ -311,6 +309,13 @@ extension LauncherPanel {
         launchSelected()
     }
 
+    func openInApp(_ item: PanelItem) {
+        guard let open = item.openInApp else { return }
+        if item.requiresPasteAccess, !PermissionSession.shared.accessibility() { return }
+        if item.openInAppKeepsOpen { open.run(); return }
+        launchAndDismiss(item, restoreFocus: false, action: open.run)
+    }
+
     func launchSelected() {
         guard selected < results.count else { return }
         let item = results[selected]
@@ -321,14 +326,18 @@ extension LauncherPanel {
             if !PermissionSession.shared.active, overlay == .actions { overlay = .none; refresh() }
             return
         }
+        launchAndDismiss(item, restoreFocus: item.restoresFocus, action: item.action)
+    }
+
+    private func launchAndDismiss(_ item: PanelItem, restoreFocus: Bool, action: () -> Void) {
+        // Submit file opens and Finder reveals before extension cleanup.
         if item.opensFile {
-            // Let Launch Services start while we tear down the panel and notify extensions.
-            item.action()
+            action()
             dismiss(restoreFocus: false)
-            return
+        } else {
+            dismiss(restoreFocus: restoreFocus)
+            action()
         }
-        dismiss(restoreFocus: item.restoresFocus)
-        item.action()
     }
 
     /// Re-runs the search for the current text in place, keeping the selection, e.g. when a status changes.

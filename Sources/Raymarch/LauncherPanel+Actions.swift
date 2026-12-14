@@ -212,13 +212,15 @@ extension LauncherPanel {
                 alias()
             })
         }
-        if let copy = item.copy, item.copyPath == nil || item.openWithURL != nil {
+        // For folders ⌘C already copies the path. Keep a single Copy Path entry.
+        let folder = item.openWithURL?.hasDirectoryPath == true
+        if let copy = item.copy, !folder {
             entries.append(MenuEntry(title: copy.title, keys: config.keybinds.copy.first?.symbols ?? []) {
                 [unowned self] in copySelected()
             })
         }
         if let copyPath = item.copyPath {
-            entries.append(MenuEntry(title: "Copy Path", keys: Self.copyPathKey.symbols, inFooter: item.openWithURL == nil) {
+            entries.append(MenuEntry(title: "Copy Path", keys: Self.copyPathKey.symbols, inFooter: folder) {
                 [unowned self] in
                 dismiss()
                 copyPath()
@@ -255,9 +257,7 @@ extension LauncherPanel {
         if let open = item.openInApp {
             entries.append(MenuEntry(title: open.title, keys: config.keybinds.openInApp.first?.symbols ?? [], inFooter: false) {
                 [unowned self] in
-                if item.requiresPasteAccess, !PermissionSession.shared.accessibility() { return }
-                if !item.openInAppKeepsOpen { dismiss(restoreFocus: false) }
-                open.run()
+                openInApp(item)
             })
         }
         if item.quit != nil, item.isRunning() {

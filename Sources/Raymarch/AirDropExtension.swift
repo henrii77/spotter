@@ -171,7 +171,7 @@ final class AirDropExtension: NSObject, LauncherExtension, NSSharingServiceDeleg
             }
             let files = received.map { url in
                 PanelItem(title: url.lastPathComponent, iconPath: url.path, kind: ItemKind(label: "Show in Finder"),
-                          restoresFocus: false) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                          restoresFocus: false, opensFile: true) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
             }
             if text.isEmpty {
                 rows += modes + [window]

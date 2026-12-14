@@ -9,7 +9,8 @@ final class PDFExtension: LauncherExtension {
     private static let modeName = "pdf"
     private let host: ExtensionHost
     private var folders: [String] = []
-    private var app = "", placeholder = ""
+    private var application: URL?
+    private var placeholder = ""
     private var docs: [PDFs.Doc] = []
     private var loaded = false
     /// Counts listings, so an old one that ends late is dropped.
@@ -23,7 +24,7 @@ final class PDFExtension: LauncherExtension {
         let paths = try s.strings("paths").map { ($0 as NSString).expandingTildeInPath }
         if paths != folders { docs = []; loaded = false; listing += 1 }
         folders = paths
-        app = try s.string("app")
+        application = Self.applicationURL(try s.string("app"))
         placeholder = try s.string("placeholder")
         active = true
     }
@@ -37,22 +38,24 @@ final class PDFExtension: LauncherExtension {
         }]
     }
 
-    /// Opens a PDF in the configured app. false when the extension is off or the file is not a PDF:
-    /// the caller then opens the file itself.
+    /// Resolve the configured name or path on settings changes, off the launch path.
+    static func applicationURL(_ name: String) -> URL? {
+        guard !name.isEmpty else { return nil }
+        let path = (name as NSString).expandingTildeInPath
+        if path.hasPrefix("/") { return URL(fileURLWithPath: path, isDirectory: true) }
+        // The setting accepts app names like "Preview", not just bundle identifiers.
+        guard let resolved = NSWorkspace.shared.fullPath(forApplication: name) else { return nil }
+        return URL(fileURLWithPath: resolved, isDirectory: true)
+    }
+
+    /// Return false for files the caller should handle itself.
     func open(_ path: String) -> Bool {
         guard active, PDFs.isPDF(path) else { return false }
         let url = URL(fileURLWithPath: path, isDirectory: false)
-        guard !app.isEmpty else { FilesExtension.openDefault(url); return true }
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-        p.arguments = ["-a", (app as NSString).expandingTildeInPath, path]
-        p.standardOutput = FileHandle.nullDevice
-        p.standardError = FileHandle.nullDevice
-        // The app is not installed: use the default app.
-        p.terminationHandler = { p in
-            if p.terminationStatus != 0 { DispatchQueue.main.async { FilesExtension.openDefault(url) } }
+        guard let application else { FilesExtension.openDefault(url); return true }
+        NSWorkspace.shared.open([url], withApplicationAt: application, configuration: .init()) { _, error in
+            if error != nil { DispatchQueue.main.async { FilesExtension.openDefault(url) } }
         }
-        do { try p.run() } catch { FilesExtension.openDefault(url) }
         return true
     }
 

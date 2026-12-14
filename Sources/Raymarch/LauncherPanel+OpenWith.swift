@@ -14,7 +14,7 @@ extension LauncherPanel {
         let items = apps.map { app in
             let name = (FileManager.default.displayName(atPath: app.path) as NSString).deletingPathExtension
             return PanelItem(title: name, iconPath: app.path, sourceLabel: app == preferred ? "Default" : "",
-                             restoresFocus: false, launchTitle: "Open With") {
+                             restoresFocus: false, opensFile: true, launchTitle: "Open With") {
                 Self.open(file, with: app)
             }
         }.sorted {

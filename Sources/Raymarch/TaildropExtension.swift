@@ -176,7 +176,7 @@ final class TaildropExtension: LauncherExtension {
                 }
                 return PanelResults(urls.map { url in
                     PanelItem(title: url.lastPathComponent, iconPath: url.path, kind: ItemKind(label: "Show in Finder"),
-                              restoresFocus: false) {
+                              restoresFocus: false, opensFile: true) {
                         NSWorkspace.shared.activateFileViewerSelecting([url])
                     }
                 })
