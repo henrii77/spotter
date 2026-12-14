@@ -32,14 +32,24 @@ extension LauncherPanel {
             if target != frame { setFrame(target, display: false) }
         }
         refresh()
-        if !isVisible {
+        let opening = !isVisible
+        let panelAnimation = animationBehavior
+        let shadowAnimation = launcherShadow.animationBehavior
+        if opening {
             let front = NSWorkspace.shared.frontmostApplication
             previousApp = front?.processIdentifier == ProcessInfo.processInfo.processIdentifier ? nil : front
             onVisibilityChange(true)
             watchApps(true)
+            // Show the panel and its shadow together, then restore their normal dismissal behavior.
+            animationBehavior = .none
+            launcherShadow.animationBehavior = .none
         }
         makeKeyAndOrderFront(nil)
         launcherShadow.attach(to: self)
+        if opening {
+            animationBehavior = panelAnimation
+            launcherShadow.animationBehavior = shadowAnimation
+        }
         eye.setActive(config.appearance.eye)
         // Raymarch becomes the frontmost app while the panel is open. Dictation apps such as Hex send
         // their paste (⌘V) to the frontmost app, which would otherwise be the one behind the panel.
