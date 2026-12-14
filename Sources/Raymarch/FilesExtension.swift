@@ -141,7 +141,8 @@ final class FilesExtension: LauncherExtension {
                 }
             }
         }
-        return text == answered ? hits : hits.filter { FileSearch.matches($0.name, text) }
+        let roots = policy?.roots ?? []
+        return text == answered ? hits : hits.filter { FileSearch.matches($0, text, roots: roots) }
     }
 
     private func item(_ hit: FileSearch.Hit) -> PanelItem {

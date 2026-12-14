@@ -91,7 +91,7 @@ public final class FilenameIndex: @unchecked Sendable {
             guard !self.cancelled, !cancelled() else { return }
             do {
                 if reader == nil { reader = try FileDatabase(url, writer: false) }
-                let found = try reader!.search(text, limit: limit, cancelled: cancelled)
+                let found = try reader!.search(text, roots: policy.roots, limit: limit, cancelled: cancelled)
                 if !cancelled() { completion(found) }
             } catch {
                 if !cancelled() { completion([]) }
@@ -234,30 +234,16 @@ private final class FileDatabase {
             sqlite3_bind_text(update, 4, path, -1, transient); try finish(update)
         } else {
             let id = sqlite3_last_insert_rowid(db)
-            // Also index camel-case and letter/digit boundaries, keeping the original for whole-word prefixes.
-            var split = ""
-            var previous: Character?
-            for ch in name {
-                if let p = previous, (p.isLowercase && ch.isUppercase) || p.isNumber != ch.isNumber { split.append(" ") }
-                split.append(ch); previous = ch
-            }
-            let words = split == name ? name : name + " " + split
-            let index = try statement("INSERT INTO names(words,rowid) VALUES(?,?)", [words])
+            let index = try statement("INSERT INTO names(words,rowid) VALUES(?,?)", [FileSearch.indexedWords(name)])
             sqlite3_bind_int64(index, 2, id); try finish(index)
         }
     }
-    func search(_ text: String, limit: Int, cancelled: @escaping () -> Bool) throws -> [FileSearch.Hit] {
-        let words = text.split { !$0.isLetter && !$0.isNumber }
-        guard !words.isEmpty else { return [] }
-        let query = words.map { "\"" + $0 + "\"*" }.joined(separator: " AND ")
-        let sql = """
-        SELECT path,mtime,atime,dir FROM names JOIN files ON files.id=names.rowid WHERE names MATCH ?
-        ORDER BY (name=? COLLATE NOCASE) DESC, (instr(lower(name),lower(?))=1) DESC,
-                 atime DESC, mtime DESC, length(name), path LIMIT ?
-        """
-        let s = try statement(sql, [query,text,text])
-        sqlite3_bind_int64(s, 4, Int64(limit))
-        // Interrupt broad one-letter queries as soon as a newer keystroke arrives.
+    func search(_ text: String, roots: [String], limit: Int,
+                cancelled: @escaping () -> Bool) throws -> [FileSearch.Hit] {
+        let query = FileSearch.Query(text, roots: roots)
+        guard !query.terms.isEmpty, limit > 0 else { return [] }
+        let terms = query.terms.map { "\"" + $0 + "\"*" }
+        // Let a newer keystroke interrupt either pass, including broad prefix lookups.
         let check = Cancellation(cancelled)
         sqlite3_progress_handler(db, 512, { raw in
             Unmanaged<Cancellation>.fromOpaque(raw!).takeUnretainedValue().test() ? 1 : 0
@@ -265,15 +251,60 @@ private final class FileDatabase {
         defer {
             sqlite3_progress_handler(db, 0, nil, nil)
             withExtendedLifetime(check) {}
-            sqlite3_reset(s)
         }
+
+        let direct = try searchNames(terms.joined(separator: " AND "), text: text, limit: limit, cancelled: cancelled)
+        guard query.searchesFolders, direct.count < limit, !cancelled() else { return direct }
+
+        // Terms with no matching folder must be in the item's own name. This keeps a broad prefix
+        // from searching lots of unrelated paths when typed alongside a rare or mistyped term.
+        var required: [String] = []
+        for term in terms {
+            if cancelled() { return direct }
+            if try !hasMatchingFolder(term) { required.append(term) }
+        }
+        guard required.count < terms.count else { return direct }
+        let candidates = required.isEmpty ? terms.joined(separator: " OR ") : required.joined(separator: " AND ")
+        let directPaths = Set(direct.map(\.path))
+        let alongPath = try searchNames(candidates, text: text, limit: limit - direct.count, cancelled: cancelled) { path in
+            !directPaths.contains(path) && query.matches(name: (path as NSString).lastPathComponent, path: path)
+        }
+        return direct + alongPath
+    }
+
+    private func hasMatchingFolder(_ term: String) throws -> Bool {
+        let s = try statement("SELECT 1 FROM names JOIN files ON files.id=names.rowid WHERE names MATCH ? AND dir=1 LIMIT 1",
+                              [term])
+        defer { sqlite3_reset(s) }
+        let result = sqlite3_step(s)
+        guard result == SQLITE_ROW || result == SQLITE_DONE || result == SQLITE_INTERRUPT else { throw failure() }
+        return result == SQLITE_ROW
+    }
+
+    private func searchNames(_ query: String, text: String, limit: Int, cancelled: @escaping () -> Bool,
+                             accept: ((String) -> Bool)? = nil) throws -> [FileSearch.Hit] {
+        let sql = """
+        SELECT path,mtime,atime,dir FROM names JOIN files ON files.id=names.rowid WHERE names MATCH ?
+        ORDER BY (name=? COLLATE NOCASE) DESC, (instr(lower(name),lower(?))=1) DESC,
+                 atime DESC, mtime DESC, length(name), path LIMIT ?
+        """
+        let s = try statement(sql, [query,text,text])
+        defer { sqlite3_reset(s) }
+        sqlite3_bind_int64(s, 4, accept == nil ? Int64(limit) : -1)
         var rows: [FileSearch.Hit] = []
         var rc = sqlite3_step(s)
         while rc == SQLITE_ROW {
-            rows.append(FileSearch.Hit(path: String(cString: sqlite3_column_text(s, 0)),
+            if cancelled() { return [] }
+            let path = String(cString: sqlite3_column_text(s, 0))
+            if accept?(path) == false {
+                rc = sqlite3_step(s)
+                continue
+            }
+            rows.append(FileSearch.Hit(path: path,
                                        lastUsed: Date(timeIntervalSince1970: sqlite3_column_double(s, 2)),
                                        modified: Date(timeIntervalSince1970: sqlite3_column_double(s, 1)),
                                        isDirectory: sqlite3_column_int(s, 3) != 0))
+            if rows.count == limit { return rows }
             rc = sqlite3_step(s)
         }
         guard rc == SQLITE_DONE || rc == SQLITE_INTERRUPT else { throw failure() }

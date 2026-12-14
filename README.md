@@ -39,7 +39,7 @@ For Codex Desktop, Spotter checks the local Codex App Server every two seconds w
 
 **Search shortcuts.** In the launcher, ⌘1 searches applications, ⌘2 searches files and folders, ⌘3 searches commands, and ⌘4 searches agents. Switching keeps the text you have typed. In ⌘4, Recent Codex Chats lists up to five other non-archived desktop chats by last update. Search by title or project and press Return to open a thread. Recent chats stay out of general search.
 
-**File search.** General search and the files-only scope (⌘2) share a local filename index. The first crawl runs in the background and publishes results as folders finish. Later launches can query the saved index immediately while Spotter reconciles changes. Configure the folders and exclusions under `[extensions.files]`. Spotter indexes names, paths and filesystem metadata.
+**File search.** General search and the files-only scope (⌘2) share a local filename index. Query terms match word prefixes. Search `budget ann` to find `Budget/AnnualSummary.pdf` after direct name matches. The first crawl runs in the background and publishes results as folders finish. Later launches can query the saved index immediately while Spotter reconciles changes. Configure the folders and exclusions under `[extensions.files]`. Spotter indexes names, paths and filesystem metadata.
 
 ## Raycast script commands
 

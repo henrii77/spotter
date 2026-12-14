@@ -61,20 +61,60 @@ public enum FileSearch {
         }.map { $0.hit }
     }
 
-    /// Whether a name still matches typed text by the same rule as the query: each word starts a word
-    /// of the name. Earlier results are filtered with this while a new query runs, so the list never blinks.
+    /// Earlier results are filtered while a new query runs, so the list never blinks.
     public static func matches(_ name: String, _ text: String) -> Bool {
-        // Words start after punctuation, between letters and digits, and at a capital after a lowercase letter.
-        let chars = Array(name), lower = Array(name.lowercased())
-        guard chars.count == lower.count else { return name.lowercased().contains(text.lowercased()) }
-        let starts = chars.indices.filter { i in
-            guard i > 0 else { return true }
-            let a = chars[i - 1], b = chars[i]
-            return !(a.isLetter || a.isNumber) || a.isNumber != b.isNumber || (a.isLowercase && b.isUppercase)
+        Query(text).matches(name: name)
+    }
+
+    public static func matches(_ hit: Hit, _ text: String, roots: [String]) -> Bool {
+        Query(text, roots: roots).matches(name: hit.name, path: hit.path)
+    }
+
+    /// Index camel-case and letter/digit boundaries while keeping whole-word prefixes.
+    static func indexedWords(_ name: String) -> String {
+        var split = ""
+        var previous: Character?
+        for character in name {
+            if let previous, (previous.isLowercase && character.isUppercase) ||
+                previous.isNumber != character.isNumber {
+                split.append(" ")
+            }
+            split.append(character)
+            previous = character
         }
-        return text.lowercased().split(whereSeparator: \.isWhitespace).allSatisfy { word in
-            let w = Array(word)
-            return starts.contains { s in s + w.count <= lower.count && lower[s..<s + w.count].elementsEqual(w) }
+        return split == name ? name : name + " " + split
+    }
+
+    struct Query {
+        let terms: [Substring]
+        private let foldedTerms: [Substring]
+        private let rootPrefixes: [String]
+
+        init(_ text: String, roots: [String] = []) {
+            terms = Self.words(text)
+            foldedTerms = terms.map { Self.fold(String($0))[...] }
+            rootPrefixes = roots.sorted().map { $0.hasSuffix("/") ? $0 : $0 + "/" }
+        }
+
+        var searchesFolders: Bool { (2...8).contains(terms.count) }
+
+        func matches(name: String, path: String? = nil) -> Bool {
+            let nameWords = Self.words(Self.fold(FileSearch.indexedWords(name)))
+            let missing = foldedTerms.filter { term in !nameWords.contains { $0.hasPrefix(term) } }
+            if missing.isEmpty { return true }
+            guard searchesFolders, missing.count < terms.count, let path,
+                  let root = rootPrefixes.first(where: { path.hasPrefix($0) }) else { return false }
+            let ancestors = path.dropFirst(root.count).split(separator: "/").dropLast()
+            let folderWords = ancestors.flatMap { Self.words(Self.fold(FileSearch.indexedWords(String($0)))) }
+            return missing.allSatisfy { term in folderWords.contains { $0.hasPrefix(term) } }
+        }
+
+        private static func words(_ text: String) -> [Substring] {
+            text.split { !$0.isLetter && !$0.isNumber }
+        }
+
+        private static func fold(_ text: String) -> String {
+            text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
         }
     }
 
