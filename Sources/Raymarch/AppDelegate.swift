@@ -90,6 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self else { return }
             if visible { reminders.combos = reminderCombos; reminders.start() } else {
                 reminders.stop()
+                windowAgents.stop()
                 activeExtensions.forEach { $0.panelDidClose() }
                 // Once the close has settled, get the apps list drawn for the next opening.
                 DispatchQueue.main.async { [weak self] in self?.prewarm() }
@@ -209,6 +210,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             catalogRows: { [unowned self] keys, limit in catalogRows(keys, limit: limit) },
             appearance: { [unowned self] in config.appearance })
     }()
+    lazy var windowAgents = WindowAgents(host: extensionHost)
     var activeExtensions: [LauncherExtension] = []
 
     var catalogStore: Catalog?

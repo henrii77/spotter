@@ -85,14 +85,30 @@ extension AppDelegate {
         case .all: mode = appsMode
         case .agents:
             let providers = activeExtensions.compactMap { $0 as? AgentSearchProvider }
-            guard !providers.isEmpty else {
-                panel.showStatus("Enable Rex or Herdr to search agents")
-                return
-            }
-            mode = PanelMode(name: scope.modeName, placeholder: "Search agents…") { query in
-                let lists = providers.map { $0.searchAgents(query) }.filter { !$0.isEmpty }
-                if let only = lists.first, lists.count == 1 { return only }
-                return PanelResults(lists.flatMap { list in (0..<list.count).map { list[$0] } })
+            mode = PanelMode(name: scope.modeName, placeholder: "Search agents…") { [unowned self] query in
+                let lists = providers.map { $0.searchAgents(query) }
+                var items: [PanelItem] = []
+                var ids: [String] = []
+                for list in lists {
+                    for i in 0..<list.count where list[i].isAgent {
+                        items.append(list[i])
+                        ids.append(list.selectionIDs?[i] ?? list[i].title)
+                    }
+                }
+                for match in windowAgents.matches(query) {
+                    if match.row.title.caseInsensitiveCompare(query) == .orderedSame {
+                        items.insert(match.row, at: 0)
+                        ids.insert(match.id, at: 0)
+                    } else {
+                        items.append(match.row)
+                        ids.append(match.id)
+                    }
+                }
+                if items.isEmpty {
+                    if let pending = lists.first(where: { $0.first?.busy == true }) { return pending }
+                    return PanelResults([PanelItem(title: "No matching agents", iconPath: nil, symbol: "moon.zzz", keepsOpen: true) {}])
+                }
+                return PanelResults(count: items.count, selectionIDs: ids, groups: [(0, "Active Agents")]) { items[$0] }
             } onClose: { [unowned self] in switchSearchScope(.all) }
         case .files:
             guard let files = activeExtensions.compactMap({ $0 as? FilesExtension }).first else {
@@ -137,7 +153,12 @@ extension AppDelegate {
             rootFound = found
             rootExtra = []
             let leadingRows = activeExtensions.flatMap { $0.lead(for: q) }
-            let firstAgents = leadingRows.filter(\.isAgent)
+            let desktop = AgentRows.hidden ? [] : windowAgents.matches(q).map(\.row)
+            let desktopLast = !blank && AgentRows.typedLast
+            let leadingAgents = leadingRows.filter(\.isAgent)
+            let firstAgents = desktopLast ? leadingAgents :
+                desktop.filter { $0.title.caseInsensitiveCompare(q) == .orderedSame } + leadingAgents
+                + desktop.filter { $0.title.caseInsensitiveCompare(q) != .orderedSame }
             var lead = leadingRows.filter { !$0.isAgent }
             let useAliases = config.search.linkAliases
             // "alias address" gives the address an alias when it is saved.
@@ -155,7 +176,7 @@ extension AppDelegate {
                 URL(string: link).map { urlItem($0, saved: true) }
             }
             let lastRows = blank ? [] : activeExtensions.flatMap { $0.last(for: q) }
-            let lastAgents = lastRows.filter(\.isAgent)
+            let lastAgents = lastRows.filter(\.isAgent) + (desktopLast ? desktop : [])
             let trail = blank ? [] : saved + activeExtensions.flatMap { $0.trail(for: q) }
                 + lastRows.filter { !$0.isAgent } + fallbackRows(catalog, typed: q, except: found)
             let suggestionCount = lead.count + found.count + trail.count

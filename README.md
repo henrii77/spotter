@@ -33,6 +33,10 @@ The default launcher shortcut is **Option–Space**. Type a name and press **Ret
 | Semantic search | `[extensions.semantic]`, `dictionary:reverse` | Find an app, command, or word by meaning. Both need a local embeddings server. For reverse lookup, set `reverse = true` in `[extensions.dictionary]`. |
 | Transcription | `transcribe:record`, `transcribe:history`, `transcribe:models` | Dictate on device, browse past transcripts, or check model downloads. |
 
+Spotter lists Rex and Herdr panes, Claude and Perplexity windows, and recognized AI tabs in Brave, Chrome, Edge and Safari. Window and tab discovery uses macOS Accessibility. For foreground agent processes in Ghostty, Terminal and iTerm2, Spotter uses Automation to select the matching terminal. Spotter excludes ChatGPT windows and browser tabs from agent discovery.
+
+For Codex Desktop, Spotter checks the local Codex App Server every two seconds while the launcher is open. Active desktop threads appear as Running or Waiting. Finished threads appear as Unread only when the server reports a completed turn that needs attention. Return opens the exact thread through its Codex link. Codex manages the read marker, so opening a chat in the desktop app also clears the result. This requires the desktop app and its local control socket. Spotter uses the experimental read-state fields from the local thread index and skips Codex results when the server is unavailable. For work hosted by a separate desktop server, Spotter checks the local thread writer lock and the latest turn’s status and timestamps. It requests no message items.
+
 **Search shortcuts.** In the launcher, ⌘1 searches applications, ⌘2 searches files and folders, ⌘3 searches commands, and ⌘4 searches agents. Switching keeps the text you have typed.
 
 **File search.** General search and the files-only scope (⌘2) share a local filename index. The first crawl runs in the background and publishes results as folders finish. Later launches can query the saved index immediately while Spotter reconciles changes. Configure the folders and exclusions under `[extensions.files]`. Spotter indexes names, paths and filesystem metadata.
