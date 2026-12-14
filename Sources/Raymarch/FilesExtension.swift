@@ -151,10 +151,16 @@ final class FilesExtension: LauncherExtension {
                         restoresFocus: false, openInApp: ("Reveal in Finder", {
                             NSWorkspace.shared.activateFileViewerSelecting([url])
                         })) { [opener] in
-            if !opener(hit.path) { NSWorkspace.shared.open(url) }
+            if !opener(hit.path) { Self.openDefault(url) }
         }
         row.addFileActions(for: url)
         return row
+    }
+
+    static func openDefault(_ url: URL) {
+        NSWorkspace.shared.open(url, configuration: .init()) { _, error in
+            if let error { DispatchQueue.main.async { NSAlert(error: error).runModal() } }
+        }
     }
 
     private func icon(_ path: String, folder: Bool) -> NSImage {

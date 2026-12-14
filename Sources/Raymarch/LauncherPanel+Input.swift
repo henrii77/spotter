@@ -321,6 +321,12 @@ extension LauncherPanel {
             if !PermissionSession.shared.active, overlay == .actions { overlay = .none; refresh() }
             return
         }
+        if item.opensFile {
+            // Let Launch Services start while we tear down the panel and notify extensions.
+            item.action()
+            dismiss(restoreFocus: false)
+            return
+        }
         dismiss(restoreFocus: item.restoresFocus)
         item.action()
     }

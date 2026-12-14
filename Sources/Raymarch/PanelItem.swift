@@ -88,6 +88,8 @@ struct PanelItem {
     var setAlias: (() -> Void)? = nil
     /// What the copy keybind (⌘C) does, and its name in the footer: copies what Enter pastes, with no paste.
     var copy: (title: String, run: () -> Void)? = nil
+    /// File opens can be submitted to Launch Services while the panel is still key.
+    var opensFile = false
     var openWithURL: URL? = nil
     var copyPath: (() -> Void)?
     var copyFileURL: (() -> Void)?
@@ -101,6 +103,7 @@ struct PanelItem {
 extension PanelItem {
     @MainActor
     mutating func addFileActions(for url: URL, pasteboard: @escaping () -> NSPasteboard = { .general }) {
+        opensFile = true
         func copyText(_ text: String) {
             let board = pasteboard()
             board.clearContents()

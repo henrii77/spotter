@@ -41,8 +41,8 @@ final class PDFExtension: LauncherExtension {
     /// the caller then opens the file itself.
     func open(_ path: String) -> Bool {
         guard active, PDFs.isPDF(path) else { return false }
-        let url = URL(fileURLWithPath: path)
-        guard !app.isEmpty else { NSWorkspace.shared.open(url); return true }
+        let url = URL(fileURLWithPath: path, isDirectory: false)
+        guard !app.isEmpty else { FilesExtension.openDefault(url); return true }
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
         p.arguments = ["-a", (app as NSString).expandingTildeInPath, path]
@@ -50,9 +50,9 @@ final class PDFExtension: LauncherExtension {
         p.standardError = FileHandle.nullDevice
         // The app is not installed: use the default app.
         p.terminationHandler = { p in
-            if p.terminationStatus != 0 { DispatchQueue.main.async { NSWorkspace.shared.open(url) } }
+            if p.terminationStatus != 0 { DispatchQueue.main.async { FilesExtension.openDefault(url) } }
         }
-        do { try p.run() } catch { NSWorkspace.shared.open(url) }
+        do { try p.run() } catch { FilesExtension.openDefault(url) }
         return true
     }
 
