@@ -73,8 +73,6 @@ struct PanelItem {
     var detail: (() -> PanelDetail)? = nil
     /// What the open_in_app keybind (⌘↩) does, and its name in the footer: shows the item in the app it lives in.
     var openInApp: (title: String, run: () -> Void)? = nil
-    /// What the close_agent keybind (⌘W on an agent or its terminal preview) does: closes the agent's pane.
-    var closeAgent: (title: String, run: () -> Void)? = nil
     /// What the save_link keybind does on a web address, and its name in the menu ("Save Link" or
     /// "Remove Link"); returns a message for the footer.
     var saveLink: (title: String, run: () -> String)? = nil

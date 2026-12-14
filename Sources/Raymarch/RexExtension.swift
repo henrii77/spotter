@@ -44,12 +44,9 @@ final class RexExtension: AgentSearchProvider {
             let known = known
             return { await Self.agents(cli, known: known) }
         },
+        offersOpenInApp: false,
         show: { [unowned self] in openAgent($0) },
         opened: { SelfModifyWatch.shared.opened($0.terminal.blockID) },
-        close: { [unowned self] in
-            close($0.terminal)
-            SelfModifyWatch.shared.dropPending(pane: $0.terminal.blockID)
-        },
         // Agents asked for and not at work yet come first, in place of what Rex says about their panes so far.
         merge: { fetched in
             let w = SelfModifyWatch.shared
@@ -180,15 +177,6 @@ final class RexExtension: AgentSearchProvider {
     /// Runs the rex command; never starts a Rex server that isn't running.
     nonisolated private static func rex(_ cli: String, _ args: [String]) async -> Subprocess.Reply {
         await Subprocess.run(cli, ["--autostart=false", "--timeout", "3s"] + args)
-    }
-
-    /// Closes the agent's pane, which ends the agent.
-    private func close(_ t: RexAgents.Terminal) {
-        guard let cli else { return }
-        Task {
-            let r = await Self.rex(cli, ["block", "close", "-s", t.sessionID, t.blockID])
-            if !r.ok { NSLog("raymarch: rex block close failed") }
-        }
     }
 
     // MARK: Talking to Rex

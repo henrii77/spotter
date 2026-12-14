@@ -100,12 +100,10 @@ extension Config {
         public var scrollDown: [KeyCombo]
         /// Show or hide coding agents (Rex, Herdr) in the root search.
         public var toggleAgents: [KeyCombo]
-        /// Show the selected item in the app it lives in, e.g. a coding agent in Rex or Herdr.
+        /// Show the selected item in the app it lives in, e.g. a file in Finder.
         public var openInApp: [KeyCombo]
         /// In a list of on/off rows (raymarch:extensions): flip the selected one, like launch.
         public var toggle: [KeyCombo]
-        /// In an agent's terminal preview, close the agent's pane in the app it runs in (Rex).
-        public var closeAgent: [KeyCombo]
         /// Save the selected web address, or remove a saved one; saved links show in the root search.
         public var saveLink: [KeyCombo]
         /// On a saved link: open a view that takes the link's alias.

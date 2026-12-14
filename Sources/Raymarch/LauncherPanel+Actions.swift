@@ -193,13 +193,6 @@ extension LauncherPanel {
                 })
             }
         }
-        if let close = item.closeAgent {
-            entries.append(MenuEntry(title: close.title, keys: config.keybinds.closeAgent.first?.symbols ?? [], inFooter: false) {
-                [unowned self] in
-                overlay = .none
-                close.run()
-            })
-        }
         if let save = item.saveLink {
             entries.append(MenuEntry(title: save.title, keys: config.keybinds.saveLink.first?.symbols ?? []) {
                 [unowned self] in saveLinkSelected()

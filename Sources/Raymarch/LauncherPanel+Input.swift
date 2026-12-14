@@ -95,9 +95,6 @@ extension LauncherPanel {
         else if k.setAlias.contains(combo), selected < results.count, let alias = results[selected].setAlias { alias() }
         else if k.copy.contains(combo), copiesItem { copySelected() }
         else if k.uninstall.contains(combo), selected < results.count, let uninstall = results[selected].uninstall { uninstall() }
-        else if k.closeAgent.contains(combo), selected < results.count, let close = results[selected].closeAgent {
-            close.run()
-        }
         else if k.openInApp.contains(combo), selected < results.count, results[selected].openInApp != nil {
             openInApp(results[selected])
         }

@@ -66,12 +66,6 @@ final class SelfModifyWatch: NSObject, UNUserNotificationCenterDelegate {
     /// The agent asked for in this pane and not yet at work.
     func pending(pane: String) -> Pending? { pending.first { $0.agent.terminal.blockID == pane } }
 
-    /// Its pane was closed.
-    func dropPending(pane: String) {
-        pending.removeAll { $0.agent.terminal.blockID == pane }
-        pendingChanged()
-    }
-
     /// Drops the ones Rex reports on its own now, by pane: at work, finished, or gone quiet for a
     /// minute. `states` are the agents' states by pane, as last read.
     func prunePending(_ states: [String: String]) {

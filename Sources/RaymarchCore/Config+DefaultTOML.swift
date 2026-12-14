@@ -120,9 +120,8 @@ extension Config {
     scroll_up = ["ctrl+u"]              # up a third of the rows on screen; in an agent's terminal, back half of it
     scroll_down = ["ctrl+d"]            # down a third of the rows on screen; in an agent's terminal, forward half of it
     toggle_agents = ["ctrl+a"]          # show or hide coding agents (rex, herdr) in the root search
-    open_in_app = ["cmd+return"]        # show the selected agent in rex or herdr
+    open_in_app = ["cmd+return"]        # show the selection in its app, e.g. reveal a file in Finder
     toggle = ["space"]                  # in raymarch:extensions, turn the selected extension on or off (as Enter does)
-    close_agent = ["cmd+w"]             # on an agent or in its terminal preview, close its pane in rex
     # On a typed web address: save it (Actions > Save Link). Saved links show in the root search when the
     # typed text matches them; on a saved link the key removes it. They are kept in
     # $XDG_DATA_HOME/raymarch/links.json. See link_aliases under [search] for aliases.
@@ -356,7 +355,7 @@ extension Config {
     min_length = 2                       # characters typed before files are searched
 
     # Rex: Command-4 lists the coding agents running in Rex's terminals, blocked ones first, and keeps
-    # the list current while open. Return and Command-Return focus the existing Rex pane.
+    # the list current while open. Return focuses the existing Rex pane.
     # Agents without a reported status match by process name.
     [extensions.rex]
     enabled = false

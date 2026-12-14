@@ -184,7 +184,6 @@ public struct Config {
             toggleAgents: try combos("toggle_agents"),
             openInApp: try combos("open_in_app"),
             toggle: try combos("toggle"),
-            closeAgent: try combos("close_agent"),
             saveLink: try combos("save_link"),
             setAlias: try combos("set_alias"),
             copy: try combos("copy"),

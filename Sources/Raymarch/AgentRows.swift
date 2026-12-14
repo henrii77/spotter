@@ -82,12 +82,11 @@ final class AgentList<Agent: Sendable> {
         /// The work of fetching the agents, run off the main thread and giving nil when the app isn't
         /// running; nil itself when the command-line tool can't be found.
         let fetch: () -> (@Sendable () async -> [Agent]?)?
+        var offersOpenInApp = true
         /// Brings the app forward on the agent.
         let show: (Agent) -> Void
         /// You opened the agent: a finished one stops leading the root search.
         var opened: (Agent) -> Void = { _ in }
-        /// Closes the agent's pane in its app; nil when the app can't.
-        var close: ((Agent) -> Void)? = nil
         /// The fetched agents with the ones the source knows before a fetch reports them: ones just started.
         var merge: ([Agent]) -> [Agent] = { $0 }
         /// An agent is starting: fetch every `quickInterval` until a fetch reports it.
@@ -150,7 +149,7 @@ final class AgentList<Agent: Sendable> {
         polling = false
     }
 
-    /// The open_in_app keybind's action for an agent.
+    /// Focus the existing pane and acknowledge the selected agent.
     private func openInApp(_ agent: Agent) -> (title: String, run: () -> Void) {
         ("Show in \(source.name)", { [unowned self] in
             polling = false
@@ -231,29 +230,14 @@ final class AgentList<Agent: Sendable> {
         let open = openInApp(agent)
         var row = AgentRows.item(title: label.title, harness: label.app, status: label.status, dir: label.dir, selfModify: label.selfModify,
                                          finished: label.finished, action: open.run)
-        row.openInApp = open
+        if source.offersOpenInApp { row.openInApp = open }
         row.keepsOpen = false
         row.restoresFocus = false
         row.launchTitle = "Show in " + source.name
         if let id = source.paneID?(agent) {
             row.sourceLabel = [label.title == label.app ? "" : label.app, label.place, String(id.suffix(6))].filter { !$0.isEmpty }.joined(separator: " · ")
         }
-        row.closeAgent = closeAgent(agent)
         return row
-    }
-
-    /// The close_agent keybind's action on an agent's row or terminal preview: closes its pane, then goes back.
-    private func closeAgent(_ agent: Agent) -> (title: String, run: () -> Void)? {
-        guard let close = source.close else { return nil }
-        return ("Close in \(source.name)", { [unowned self] in
-            close(agent)
-            back()
-        })
-    }
-
-    /// Return to the list after closing a pane.
-    private func back() {
-        if inRoot { host.root("") } else { openList() }
     }
 
     func openList(notice: String? = nil) {
